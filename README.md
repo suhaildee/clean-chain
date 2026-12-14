@@ -1,56 +1,37 @@
-# Welcome to your Expo app 👋
+# Clean Chain
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+**Clean Chain: Quit Together.** A habit app for giving something up with friends: one "Clean today?" check-in a day, a personal chain and a group chain.
 
-## Get started
+The full product brief is in [`Clean Chain - Project Brief.md`](./Clean%20Chain%20-%20Project%20Brief.md). Read it before changing anything.
 
-1. Install dependencies
+## Stack
 
+Expo SDK 58, TypeScript, expo-router. Solo mode stores everything on the phone with `expo-sqlite`'s key-value store. Supabase (groups), RevenueCat (Pro) and sharing come in later weeks; see the brief's build plan.
+
+## Run it on your iPhone
+
+1. Install **Expo Go** from the App Store.
+2. On your Mac:
    ```bash
    npm install
-   ```
-
-2. Start the app
-
-   ```bash
    npx expo start
    ```
+3. Scan the QR code with the iPhone Camera app.
 
-In the output, you'll find options to open the app in a
+In Settings, a **Developer** section (development builds only) has a "Pretend I have Pro" switch for testing Pro features before RevenueCat is connected.
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+## Checks
 
 ```bash
-npm run reset-project
+npm test           # chain logic unit tests
+npm run typecheck
+npm run lint
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+## Layout
 
-### Other setup steps
-
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
-
-## Learn more
-
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+- `src/lib/chain.ts`: all chain rules (dates, late check-in, freezes, group chain, milestones). Pure and tested in `src/lib/__tests__`.
+- `src/lib/dates.ts`: local-date helpers in the user's own timezone.
+- `src/store/`: the on-device store.
+- `src/app/`: screens (expo-router). `onboarding/` is the first-run flow, `(tabs)/` is Today, Stats and Settings.
+- `src/config.ts`: domain, links and limits. Prices are never in code.

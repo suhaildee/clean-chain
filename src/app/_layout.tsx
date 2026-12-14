@@ -1,18 +1,54 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
+import { useEffect } from 'react';
 import { useColorScheme } from 'react-native';
 
-import { AnimatedSplashOverlay } from '@/components/animated-icon';
-import AppTabs from '@/components/app-tabs';
+import { rescheduleReminders } from '@/lib/reminders';
+import { subscribe } from '@/store/store';
 
 SplashScreen.preventAutoHideAsync();
 
-export default function TabLayout() {
-  const colorScheme = useColorScheme();
+export default function RootLayout() {
+  const scheme = useColorScheme();
+  const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
+  const theme = {
+    ...base,
+    colors: {
+      ...base.colors,
+      primary: '#0F766E',
+      background: scheme === 'dark' ? '#0B1412' : '#FAFAF7',
+      card: scheme === 'dark' ? '#13201D' : '#FFFFFF',
+    },
+  };
+
+  useEffect(() => {
+    SplashScreen.hideAsync();
+    rescheduleReminders().catch(() => {});
+    // Keep reminders in step with challenges and settings.
+    let t: ReturnType<typeof setTimeout> | undefined;
+    const unsub = subscribe(() => {
+      clearTimeout(t);
+      t = setTimeout(() => rescheduleReminders().catch(() => {}), 500);
+    });
+    return () => {
+      unsub();
+      clearTimeout(t);
+    };
+  }, []);
+
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <AnimatedSplashOverlay />
-      <AppTabs />
+    <ThemeProvider value={theme}>
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.colors.background } }}>
+        <Stack.Screen name="index" />
+        <Stack.Screen name="onboarding" />
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="challenge/[id]" options={{ headerShown: true, title: '', headerBackTitle: 'Home', headerShadowVisible: false }} />
+        <Stack.Screen name="checkin-done" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
+        <Stack.Screen name="milestone" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
+        <Stack.Screen name="slip" options={{ presentation: 'fullScreenModal' }} />
+        <Stack.Screen name="paywall" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="safety" options={{ presentation: 'modal' }} />
+      </Stack>
     </ThemeProvider>
   );
 }

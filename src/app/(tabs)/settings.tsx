@@ -1,0 +1,145 @@
+import { router } from 'expo-router';
+import * as WebBrowser from 'expo-web-browser';
+import { SymbolView, type SFSymbol } from 'expo-symbols';
+import type { ReactNode } from 'react';
+import { Alert, Pressable, Switch, Text, TextInput, View } from 'react-native';
+
+import { Card, Muted, Screen, Title } from '@/components/ui';
+import { config } from '@/config';
+import { deleteAllData, setDisplayName, updateSettings, useAppState } from '@/store/store';
+import { useColors } from '@/theme';
+
+export default function Settings() {
+  const c = useColors();
+  const settings = useAppState((s) => s.settings);
+  const name = useAppState((s) => s.displayName);
+
+  const confirmDelete = () =>
+    Alert.alert(
+      'Delete all your data?',
+      'This removes every challenge, chain and check-in from this phone. It cannot be undone.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete everything',
+          style: 'destructive',
+          onPress: () => {
+            deleteAllData();
+            router.replace('/onboarding');
+          },
+        },
+      ],
+    );
+
+  return (
+    <Screen edges={['top']}>
+      <Title>Settings</Title>
+
+      <Section title="You">
+        <Item icon="person.crop.circle" label="Your name">
+          <TextInput
+            defaultValue={name ?? ''}
+            onEndEditing={(e) => setDisplayName(e.nativeEvent.text)}
+            placeholder="Optional"
+            placeholderTextColor={c.muted}
+            maxLength={30}
+            accessibilityLabel="Your name"
+            style={{ fontSize: 16, color: c.text, textAlign: 'right', minWidth: 120, paddingVertical: 8 }}
+          />
+        </Item>
+      </Section>
+
+      <Section title="Reminders">
+        <Item icon="bell" label="Daily reminder">
+          <Switch
+            value={settings.remindersOn}
+            onValueChange={(v) => updateSettings({ remindersOn: v })}
+            trackColor={{ true: c.primary }}
+            accessibilityLabel="Daily reminder"
+          />
+        </Item>
+        <Muted style={{ fontSize: 13, paddingHorizontal: 4 }}>Change each challenge&apos;s check-in time from its page.</Muted>
+      </Section>
+
+      <Section title="Privacy">
+        <Item icon="eye.slash" label="Show slips to my group">
+          <Switch
+            value={settings.showSlipsToGroup}
+            onValueChange={(v) => updateSettings({ showSlipsToGroup: v })}
+            trackColor={{ true: c.primary }}
+            accessibilityLabel="Show slips to my group"
+          />
+        </Item>
+        <Muted style={{ fontSize: 13, paddingHorizontal: 4 }}>
+          Off: your group sees that your chain restarted, not why.
+        </Muted>
+      </Section>
+
+      <Section title="Clean Chain Pro">
+        <Item icon="sparkles" label={settings.isPro ? 'You have Pro' : 'See Pro'} onPress={() => router.push('/paywall')} />
+        <Item icon="arrow.clockwise" label="Restore purchases" onPress={() => Alert.alert('Restore purchases', 'Purchases connect in the TestFlight build.')} />
+      </Section>
+
+      <Section title="About">
+        <Item icon="heart.text.square" label="Alcohol safety notice" onPress={() => router.push('/safety')} />
+        <Item icon="hand.raised" label="Privacy policy" onPress={() => WebBrowser.openBrowserAsync(config.privacyUrl)} />
+        <Item icon="doc.text" label="Terms of use" onPress={() => WebBrowser.openBrowserAsync(config.termsUrl)} />
+      </Section>
+
+      <Section title="Your data">
+        <Item icon="trash" label="Delete all my data" onPress={confirmDelete} tone="amber" />
+        <Muted style={{ fontSize: 13, paddingHorizontal: 4 }}>Everything is stored on this phone only.</Muted>
+      </Section>
+
+      {__DEV__ && (
+        <Section title="Developer">
+          <Item icon="hammer" label="Pretend I have Pro">
+            <Switch value={settings.isPro} onValueChange={(v) => updateSettings({ isPro: v })} trackColor={{ true: c.primary }} />
+          </Item>
+        </Section>
+      )}
+    </Screen>
+  );
+}
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  const c = useColors();
+  return (
+    <View style={{ gap: 8 }}>
+      <Text style={{ color: c.muted, fontSize: 13, fontWeight: '600', letterSpacing: 0.5, paddingHorizontal: 4 }}>{title.toUpperCase()}</Text>
+      <Card style={{ paddingVertical: 4, gap: 0 }}>{children}</Card>
+    </View>
+  );
+}
+
+function Item({
+  icon,
+  label,
+  children,
+  onPress,
+  tone,
+}: {
+  icon: SFSymbol;
+  label: string;
+  children?: ReactNode;
+  onPress?: () => void;
+  tone?: 'amber';
+}) {
+  const c = useColors();
+  const color = tone === 'amber' ? c.amberText : c.text;
+  const content = (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52 }}>
+      <SymbolView name={icon} tintColor={tone === 'amber' ? c.amberText : c.primary} size={20} style={{ width: 24 }} />
+      <Text style={{ flex: 1, fontSize: 16, color }}>{label}</Text>
+      {children}
+      {onPress && !children && <SymbolView name="chevron.right" tintColor={c.muted} size={14} />}
+    </View>
+  );
+  return onPress ? (
+    <Pressable accessibilityRole="button" onPress={onPress}>
+      {content}
+    </Pressable>
+  ) : (
+    content
+  );
+}

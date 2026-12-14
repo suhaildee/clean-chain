@@ -1,0 +1,352 @@
+# Project brief: Clean Chain (iOS)
+
+App name: **Clean Chain**
+App Store title: **Clean Chain: Quit Together**
+App Store subtitle: **No sugar, no alcohol, with friends**
+Owner: Suhail (Sifr Inc.)
+Platform: iOS first, built with Expo so Android can follow later.
+
+---
+
+## 1. What we're building
+
+A habit app for giving something up together. You start a challenge like "No sugar for 30 days" or "No alcohol in February", invite your spouse or friends, and every evening each person answers one question: **"Clean today?"**
+
+Each clean day adds a link to your chain. Everyone in the challenge can see each other's chains, and the group also has a shared chain that grows on days when everyone stays clean.
+
+The difference from I Am Sober and similar apps is that this one is built for groups, not people tracking alone. Accountability to people you know does the work. Invites are also how the app spreads.
+
+### Who it's for
+Adults who want to cut out sugar, alcohol, junk food, vaping, social media or a habit they pick themselves, especially around Dry January, Lent, Ramadan or a personal reset. Most will be casual users rather than people in recovery.
+
+### How the app works, day to day
+1. You create or join a challenge.
+2. At your check-in time you get one notification.
+3. You answer "Yes, clean today" or "I slipped."
+4. A new link is added to your chain, and you see your group's chains.
+5. You come back tomorrow.
+
+The whole check-in should take under 5 seconds.
+
+---
+
+## 2. Version 1 scope
+
+### In
+- Onboarding with no account needed for solo use
+- Sign in with Apple, required only to create or join a group challenge
+- Habit presets, in this order:
+  1. No added sugar
+  2. No alcohol
+  3. No junk food
+  4. No social media
+  5. No vaping/smoking
+  6. Custom habit
+- Challenge lengths: 7, 21, 30, 40 days, open-ended, or a custom length (any number from 2 to 365 days, or an end date)
+- Daily check-in: one tap, either "Clean today" or "I slipped"
+- Personal chains (consecutive clean days) and a group chain (days when every member stayed clean)
+- "Days clean" total, plus "money saved" (see section 4)
+- Group challenges with an invite link, a member list and everyone's check-in status for today
+- A daily local reminder at a time the user picks
+- A push notification when a friend joins your challenge
+- A paywall with RevenueCat (section 6)
+- Settings: change reminder time, restore purchases, delete account, privacy policy, terms
+- A safety notice for the alcohol habit (section 8)
+- Milestone sharing: share cards for personal and group milestones, sharing to social apps and messages, and one-tap cheers between friends (section 5a)
+
+### Out (for later)
+- Android release
+- Home Screen widgets
+- Chat or comments inside challenges
+- Money stakes or betting of any kind
+- Apple Health sync
+- Any web app
+
+---
+
+## 3. Tech stack
+
+- **Expo** (latest SDK) with **TypeScript** and **expo-router**
+- **Supabase** for the database, auth (Sign in with Apple) and edge functions
+- **RevenueCat** (`react-native-purchases`) for subscriptions, with one entitlement called `pro`
+- **expo-notifications** for local reminders and Expo push notifications
+- **Universal links** for invites, in the format `https://cleanchain.app/join/[code]`. The domain still needs to be confirmed and bought, so keep it in a config file.
+- Local storage (MMKV or SQLite) for solo mode, so the app works without an account
+- Bundle ID: `com.sifr.cleanchain`
+
+Ask before adding any dependency that isn't on this list.
+
+---
+
+## 4. Data model (Supabase)
+
+```
+profiles          id, display_name, avatar_emoji, timezone, created_at
+challenges        id, owner_id, habit_type, custom_label, length_days (null = open; custom lengths are stored here too),
+                  start_date, daily_cost (optional, for money saved), invite_code, created_at
+challenge_members challenge_id, user_id, joined_at, reminder_time
+checkins          id, challenge_id, user_id, date (local date), status ('clean' | 'slipped'),
+                  created_at
+push_tokens       user_id, token, updated_at
+```
+
+- Turn on Row Level Security. A user can only read challenges they belong to and check-ins from those challenges.
+- One check-in per user per challenge per local date. Enforce it with a unique constraint.
+
+### Rules
+- **Date:** a check-in counts for the user's local date in their own timezone.
+- **Late check-in:** you can check in for yesterday until 12:00 noon today. After that, the day is marked "missed".
+- **Personal chain:** consecutive "clean" days. A "slipped" day resets it to 0, and a "missed" day resets it too.
+- **Group chain:** consecutive days when every member checked in clean. Shown on the challenge screen.
+- **Chain freeze (Pro only):** one freeze per 30 days. It turns a missed day into a protected day, and the chain continues.
+- **Slips stay private by default.** The group sees that you checked in, and that your chain reset if you slipped, but not the word "slipped". Users can change this in settings.
+- **Money saved:** on by default for alcohol, vaping/smoking and junk food. During setup the user enters what they usually spend per day, and they can skip that step. It's hidden for sugar, social media and custom habits unless the user turns it on.
+- Write unit tests for the chain logic, covering timezones, late check-ins, freezes, group chains and challenges that started mid-week.
+
+---
+
+## 5. Screens
+
+1. **Welcome:** "Quit something together. One link a day." and a "Start" button.
+2. **Pick your habit:** the presets in the order above.
+3. **Why are you doing this?** Optional free text, shown back to the user on hard days.
+4. **Challenge length:** 7, 21, 30, 40, open-ended, or Custom. Custom opens a picker with a day count (2 to 365, with quick picks like 14, 60, 90, 100 and 365) or an end date, and shows the start and end dates.
+5. **Daily cost:** only for habits with money saved on. The user can skip it.
+6. **Check-in time:** then ask for notification permission, explaining first why it matters.
+7. **Solo or with friends:** if "with friends", Sign in with Apple, then share the invite link.
+8. **Home:**
+   - today's check-in card with two big buttons
+   - the user's chain drawn as links, with today's link shown empty until they check in
+   - days left in the challenge
+   - the user's challenges as a list
+9. **Challenge detail:**
+   - the group chain at the top
+   - members with their chain length and a tick for anyone who checked in today
+   - an invite button
+   - the progress bar
+10. **Check-in done:** a small animation where the new link snaps onto the chain, then "Day 12. Link added." Add a bigger moment at milestones (section 5a), with a prominent "Share your chain" button.
+11. **Slip screen:** kind, not preachy. Something like "Chain reset. You made 9 links, and that still counts. Start a new one tomorrow?"
+12. **Paywall** (section 6).
+13. **Settings.**
+
+### Design
+- Clean and calm, with lots of white space, rounded cards and big tap targets.
+- The chain is the main visual: simple rounded links in a row that wrap onto new lines.
+
+**Colours:**
+
+| Use | Name | Hex |
+|---|---|---|
+| Primary (buttons, completed links) | Deep teal | `#0F766E` |
+| Accent (today's link, highlights) | Mint | `#34D399` |
+| Background | Off-white | `#FAFAF7` |
+| Cards | White | `#FFFFFF` |
+| Text | Near-black | `#111827` |
+| Secondary text | Slate grey | `#6B7280` |
+| Slip and reset states | Warm amber | `#F59E0B` |
+
+Never use red for slips. The app shouldn't feel like it's scolding anyone.
+
+**Dark mode:** background `#0B1412`, cards `#13201D`, with the same teal and mint.
+
+**Logo idea:** two rounded chain links joined together in teal and mint. The join forms a subtle tick. It should look clean and simple at small sizes.
+
+**Font:** the iOS system font (SF Pro). Use a rounded weight for big numbers like the chain count.
+
+---
+
+## 5a. Milestone sharing
+
+Sharing milestones is a core part of the app, not an extra. It's how people celebrate, how friends hold each other up, and how the app spreads. Every shared card is a quiet invite.
+
+### Milestones
+- **Personal:** days 3, 7, 14, 21, 30, 50, 100 and 365, plus finishing a challenge.
+- **Group:** the group chain reaching 7, 14, 30 and 100 days, and the whole group finishing a challenge.
+- **Money kept:** $50, $100, $250 and $500, only where money saved is on.
+
+### Screens
+1. **Milestone moment:** a big full-screen celebration ("30 days. A full chain.") with "Share your chain" as the main button and "Keep going" as the second.
+2. **Share picker:** a live preview of the card, a choice of format (Story 9:16, Square post 1:1, Light card), and toggles for what the card shows: the habit, money kept and friends' names. Then share buttons: Instagram Stories, WhatsApp, Messages, Save image and the iOS share sheet for everything else.
+3. **Square post with caption:** the card plus a pre-written caption the user can edit, such as "30 days without added sugar, done with Sara and Omar. One link a day. Who's in for the next one?"
+4. **Group milestone:** a shared moment shown to every member at the same time ("7 days. All three of you, every day."), with "Share the group card" and "Send a cheer to the group".
+5. **A friend's milestone:** a card on Home ("Sara hit 30 days") with one-tap cheers and the option to reshare their card.
+
+### Cards
+- Designed at 1080 x 1920 (story) and 1080 x 1080 (square), using the app's colours, the chain drawing, the big rounded number and the Clean Chain logo.
+- Every card carries a short link to `https://cleanchain.app` (from the config file) that opens the app if installed, or the App Store, with "Start your own chain" ready. If the user shares from a group, the link can carry the group's invite code.
+- Rendered on the device. No card image is uploaded or stored on a server.
+
+### Cheers
+- One-tap preset messages only: "Proud of you", "Keep going", "Inspiring". No free text and no chat, so there's nothing to moderate.
+- The friend gets one quiet push notification per cheer, grouped if several arrive.
+
+### Privacy rules for sharing
+- Cards never show slips, resets or the word "slipped".
+- Money kept and friends' names are off unless the user turns them on in the share picker. A friend's name only appears if that friend has allowed it in settings.
+- Nothing is posted anywhere without the user tapping share.
+
+### Data model additions
+```
+cheers            id, challenge_id, from_user_id, to_user_id, milestone, kind, created_at
+milestones        id, challenge_id, user_id (null = group), kind, value, reached_on, created_at
+```
+Add a profile setting `allow_name_on_friend_cards` (default false). Same Row Level Security rules as check-ins.
+
+### Dependencies to approve
+Sharing needs `react-native-view-shot` (to render the card as an image) and `expo-sharing` or `react-native-share` (Instagram Stories needs `react-native-share` and a Facebook App ID). These aren't on the stack list yet, so they need a yes first.
+
+---
+
+## 6. Paywall
+
+Prices are set below the competition on purpose. For reference: I Am Sober Plus is $39.99 a year, QUITTR is $9.99 a month, WeQuit is $6.99 a month or $25.99 a year, and streakmate is $3.99 a month or $29.99 a year.
+
+**Free:**
+- 1 active challenge
+- Groups of up to 3 people, including you
+- Personal chain and the basic group chain
+
+**Clean Chain Pro:**
+- Unlimited challenges
+- Groups of up to 20 people
+- Custom habits
+- Chain freezes
+- Stats (longest chain, total clean days, money saved)
+- Custom reminder messages
+- Alternate app icons
+
+**Prices (USD; set them in RevenueCat, not in code, and let Apple handle prices in other countries):**
+
+| Plan | Price | Notes |
+|---|---|---|
+| Monthly | $2.99 | No trial |
+| Yearly | $14.99 | 7-day free trial. This is the plan we push, shown as "$1.25/month". |
+| Lifetime | $29.99 | One-time purchase, for people who dislike subscriptions |
+
+**When the paywall shows:**
+- At the end of onboarding, with a soft "Skip for now" option and the yearly plan highlighted
+- When a free user tries to start a second challenge
+- When a free user tries to add a 4th member to a group
+- When a free user taps a Pro feature
+
+**Apple requirements:**
+- Restore purchases in both settings and on the paywall
+- The subscription terms shown on the paywall
+- Links to the privacy policy and terms
+- No dark patterns: the close button has to be visible
+
+---
+
+## 7. Copy and tone
+
+Plain, warm and calm. No shame, no hype and no exclamation marks everywhere. Sentences should be short. Use the chain idea in the copy, but don't overdo it.
+
+Examples:
+- "Clean today?"
+- "Day 12. Link added."
+- "Chain reset. 9 links still counts."
+- "Sara checked in. Your turn."
+- "Your group chain is 6 days long."
+- "3 days left. You've got this."
+
+Avoid words like "failure", "relapse", "addict" and "detox". This is a habit app, not a clinic.
+
+---
+
+## 8. Safety (required)
+
+- **Alcohol habit:** during onboarding, show a short notice. It should say that someone who drinks heavily every day can be at risk if they stop suddenly, and should talk to a doctor first. Link to a reputable health resource. Show it once, and keep it available in settings.
+- No calorie counting, weight tracking or food logging anywhere in the app.
+- Don't make medical claims in the app or in the App Store listing.
+- Account deletion must remove all of the user's data, which Apple requires.
+
+---
+
+## 9. Privacy
+
+- Solo mode stores everything on the phone, with no account.
+- Group mode stores only what the group needs: display name, emoji avatar and check-ins.
+- No ad SDKs and no selling data. Fill in the App Store privacy label to match.
+- For analytics, only basic events with no personal content:
+  - `onboarding_complete`
+  - `checkin`
+  - `invite_sent`
+  - `invite_accepted`
+  - `milestone_reached`
+  - `share_card_opened`
+  - `share_completed` (with the destination app only, no content)
+  - `cheer_sent`
+  - `paywall_view`
+  - `trial_start`
+  - `purchase`
+
+---
+
+## 10. Build plan (about 3 weeks)
+
+**Week 1: core app**
+- Expo project setup, navigation and theme (the colours above)
+- Onboarding flow
+- Solo challenges with local storage
+- Check-in, chain logic and tests
+- Local daily reminder
+
+**Week 2: groups and accounts**
+- Supabase schema with Row Level Security
+- Sign in with Apple
+- Create, invite and join a challenge through a universal link
+- Challenge detail screen with member chains and the group chain
+- Push notification when a friend joins
+- Moving solo data into the account when a user signs in
+
+**Week 3: money and launch prep**
+- RevenueCat setup and the paywall (monthly, yearly and lifetime)
+- Pro feature gating
+- Stats screen and chain freezes
+- Milestone moments, share cards, cheers and the share picker (section 5a)
+- Settings and account deletion
+- App icon and splash screen, following the logo idea
+- TestFlight build
+- App Store screenshots list and privacy label checklist
+
+At the end of each week, give me a short summary of what's done, what's left and anything you need from me.
+
+---
+
+## 11. Definition of done for version 1
+
+- A new user can go from installing the app to their first check-in in under 60 seconds without creating an account.
+- Two phones can share an invite link. The second user joins, and both see each other's check-ins and the group chain.
+- The chain logic passes all tests, including the timezone, late check-in and group chain cases.
+- Buying each of the three plans, restoring purchases and cancelling the subscriptions all work in the App Store sandbox.
+- Deleting an account removes all of that user's data.
+- No crashes in a TestFlight session covering every screen.
+
+---
+
+## 12. Decisions
+
+### Settled
+- **Design direction:** Option A, Daylight (light, calm, card-based), from the screen renders
+- **Custom challenge length:** 2 to 365 days or an end date, available on Free
+- **Name:** Clean Chain
+- **Colours, font and logo idea:** section 5
+- **Prices:** $2.99 a month, $14.99 a year with a 7-day trial, or $29.99 lifetime
+- **Preset order:** sugar, alcohol, junk food, social media, vaping/smoking, then custom
+- **Money saved:** on by default only for alcohol, vaping/smoking and junk food
+- **Milestone sharing:** a core v1 feature (section 5a)
+
+### Still for Suhail to confirm before launch
+- Reserve "Clean Chain" in App Store Connect
+- Buy `cleanchain.app`, or another domain if it's taken, and update the config
+- Do a basic trademark search on "Clean Chain"
+- Write the privacy policy and terms pages, hosted on the domain
+
+---
+
+## How to work with me
+
+- Read this brief before writing code, and keep it in the repo as `Clean Chain - Project Brief.md`.
+- Ask when something is unclear instead of guessing, especially about money, privacy or anything Apple might reject.
+- Keep components small, and keep the chain logic in its own tested module.
+- Don't hard-code prices, keys, secrets or the domain.
