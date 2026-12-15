@@ -19,6 +19,11 @@ export const config = {
   },
   /** Alcohol safety notice resource (brief, section 8). */
   alcoholHealthUrl: 'https://www.rethinkingdrinking.niaaa.nih.gov/',
+  /**
+   * Meta App ID, needed for sharing to Instagram Stories. Empty until Sifr
+   * registers an app at developers.facebook.com; the Stories button then says so.
+   */
+  facebookAppId: '',
   revenueCat: {
     entitlement: 'pro',
   },

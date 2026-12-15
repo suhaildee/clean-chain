@@ -89,9 +89,15 @@ export async function signInWithGoogle(): Promise<string | null> {
 /** Keep the profile's name, timezone and slip setting in step with the phone. */
 async function afterSignIn(userId: string, providerName: string | null): Promise<string> {
   const name = getState().displayName ?? providerName;
-  const update: { timezone: string; display_name?: string; show_slips_to_group: boolean } = {
+  const update: {
+    timezone: string;
+    display_name?: string;
+    show_slips_to_group: boolean;
+    allow_name_on_friend_cards: boolean;
+  } = {
     timezone: deviceTimeZone(),
     show_slips_to_group: getState().settings.showSlipsToGroup,
+    allow_name_on_friend_cards: getState().settings.allowNameOnFriendCards,
   };
   if (name) update.display_name = name.slice(0, 30);
   await supabase.from('profiles').update(update).eq('id', userId);
@@ -127,7 +133,11 @@ export async function deleteAccount(): Promise<void> {
 }
 
 /** Keep the server profile in step with settings on the phone. */
-export async function updateProfile(patch: { display_name?: string; show_slips_to_group?: boolean }) {
+export async function updateProfile(patch: {
+  display_name?: string;
+  show_slips_to_group?: boolean;
+  allow_name_on_friend_cards?: boolean;
+}) {
   const userId = getState().userId;
   if (!userId) return;
   await supabase.from('profiles').update(patch).eq('id', userId);
@@ -161,7 +171,7 @@ export async function syncGroups(): Promise<void> {
   fail(myCheckins.error);
 
   const userIds = [...new Set((members.data ?? []).map((m) => m.user_id))];
-  const profiles = await supabase.from('profiles').select('id, display_name, avatar_emoji, timezone').in('id', userIds);
+  const profiles = await supabase.from('profiles').select('id, display_name, avatar_emoji, timezone, allow_name_on_friend_cards').in('id', userIds);
   fail(profiles.error);
   const profileById = new Map((profiles.data ?? []).map((p) => [p.id, p]));
 
@@ -183,6 +193,7 @@ export async function syncGroups(): Promise<void> {
         joinedOn: m.joined_on,
         timeZone: p?.timezone ?? 'UTC',
         isMe: m.user_id === me,
+        allowNameOnCards: p?.allow_name_on_friend_cards ?? false,
       };
     });
     const myJoin = memberRows.find((m) => m.user_id === me)?.joined_on ?? row.start_date;

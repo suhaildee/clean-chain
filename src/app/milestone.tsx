@@ -1,19 +1,14 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { Share, View } from 'react-native';
+import { View } from 'react-native';
 
 import { Chain } from '@/components/Chain';
-import { config } from '@/config';
 import { Body, Button, Heading, Muted, Num, Screen, Tag } from '@/components/ui';
 import { habitWithout } from '@/lib/habits';
 import { formatMoney } from '@/lib/money';
 import { useAppState } from '@/store/store';
 import { rounded, useColors } from '@/theme';
 
-/**
- * The bigger moment at milestones (brief, section 5a). For now "Share" uses the
- * built-in share sheet with a caption and link. The image cards and share picker
- * come in week 3, once the sharing libraries are approved.
- */
+/** The bigger moment at milestones (brief, section 5a). "Share" opens the share picker. */
 export default function Milestone() {
   const c = useColors();
   const { id, kind, value } = useLocalSearchParams<{ id: string; kind: string; value: string }>();
@@ -37,11 +32,11 @@ export default function Milestone() {
       scroll={false}
       footer={
         <>
-          <Button title="Share your chain" icon="square.and.arrow.up" onPress={() =>
-              Share.share({
-                message: `${kind === 'money' ? `${big} kept` : `${n} days`} without ${without}. One link a day. Start your own chain: ${config.webUrl}`,
-              }).catch(() => {})
-            } />
+          <Button
+            title="Share your chain"
+            icon="square.and.arrow.up"
+            onPress={() => router.push({ pathname: '/share', params: { id: challenge.id, kind, value } })}
+          />
           <Button kind="ghost" title="Keep going" onPress={() => router.back()} />
         </>
       }>

@@ -95,6 +95,20 @@ export default function Settings() {
         <Muted style={{ fontSize: 13, paddingHorizontal: 4 }}>
           Off: your group sees that your chain restarted, not why.
         </Muted>
+        <Item icon="person.crop.square" label="Friends can show my name on cards">
+          <Switch
+            value={settings.allowNameOnFriendCards}
+            onValueChange={(v) => {
+              updateSettings({ allowNameOnFriendCards: v });
+              updateProfile({ allow_name_on_friend_cards: v }).catch(() => {});
+            }}
+            trackColor={{ true: c.primary }}
+            accessibilityLabel="Friends can show my name on their share cards"
+          />
+        </Item>
+        <Muted style={{ fontSize: 13, paddingHorizontal: 4 }}>
+          When a friend shares a group card, your first name can appear on it.
+        </Muted>
       </Section>
 
       <Section title="Clean Chain Pro">

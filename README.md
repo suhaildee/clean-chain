@@ -29,6 +29,13 @@ Expo SDK 58, TypeScript, expo-router. Solo mode stores everything on the phone w
 
 In Settings, a **Developer** section (development builds only) has a "Pretend I have Pro" switch for testing Pro features before RevenueCat is connected.
 
+## Sharing
+
+Milestone cards are drawn on the phone with `react-native-view-shot` and sent with `react-native-share` (`src/app/share.tsx`, `src/lib/share.ts`). Nothing is uploaded.
+
+- `react-native-share` isn't in Expo Go. There every button falls back to the iOS share sheet; the direct WhatsApp, Messages and Instagram Stories buttons need a development build.
+- Instagram Stories needs a Meta App ID in `config.facebookAppId` (`src/config.ts`). Until then the Stories button says it isn't set up yet.
+
 ## Checks
 
 ```bash

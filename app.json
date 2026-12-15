@@ -14,7 +14,15 @@
       "usesAppleSignIn": true,
       "associatedDomains": [
         "applinks:cleanchain.app"
-      ]
+      ],
+      "infoPlist": {
+        "NSPhotoLibraryAddUsageDescription": "Clean Chain saves your share cards to Photos when you tap Save image.",
+        "LSApplicationQueriesSchemes": [
+          "instagram-stories",
+          "instagram",
+          "whatsapp"
+        ]
+      }
     },
     "android": {
       "adaptiveIcon": {

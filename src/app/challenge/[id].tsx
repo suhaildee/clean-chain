@@ -189,6 +189,20 @@ export default function ChallengeDetail() {
         </Row>
       </Card>
 
+      {v.group && v.group.chain > 0 ? (
+        <Button
+          icon="square.and.arrow.up"
+          title="Share the group card"
+          onPress={() => router.push({ pathname: '/share', params: { id: challenge.id, kind: 'group' } })}
+        />
+      ) : v.chain > 0 ? (
+        <Button
+          icon="square.and.arrow.up"
+          title="Share your chain"
+          onPress={() => router.push({ pathname: '/share', params: { id: challenge.id, kind: 'chain' } })}
+        />
+      ) : null}
+
       {challenge.remote ? (
         <>
           <Button

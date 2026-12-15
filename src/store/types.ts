@@ -14,6 +14,8 @@ export interface Member {
   joinedOn: LocalDate;
   timeZone: string;
   isMe: boolean;
+  /** The friend lets their name appear on other members' share cards. */
+  allowNameOnCards: boolean;
 }
 
 /** Extra data for a group challenge stored in Supabase. */
@@ -58,6 +60,8 @@ export interface Challenge {
 export interface Settings {
   /** Brief, section 4: slips stay private by default. */
   showSlipsToGroup: boolean;
+  /** Brief, section 5a: friends may show my name on their cards. Off by default. */
+  allowNameOnFriendCards: boolean;
   alcoholNoticeSeen: boolean;
   /** Set once RevenueCat is wired up (week 3). A dev toggle in Settings for now. */
   isPro: boolean;
@@ -81,7 +85,7 @@ export const initialState: AppState = {
   onboarded: false,
   displayName: null,
   challenges: [],
-  settings: { showSlipsToGroup: false, alcoholNoticeSeen: false, isPro: false, remindersOn: true },
+  settings: { showSlipsToGroup: false, allowNameOnFriendCards: false, alcoholNoticeSeen: false, isPro: false, remindersOn: true },
   celebrated: [],
   userId: null,
 };
