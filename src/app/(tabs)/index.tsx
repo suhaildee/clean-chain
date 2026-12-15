@@ -69,7 +69,7 @@ export default function Home() {
         <Card style={{ alignItems: 'flex-start', gap: 14 }}>
           <Title style={{ fontSize: 26 }}>Start a new chain</Title>
           <Body>Pick something to give up, and how long for.</Body>
-          <Button title="New challenge" onPress={() => startNewChallenge(0, isPro)} style={{ alignSelf: 'stretch' }} />
+          <Button title="New challenge" onPress={() => startNewChallenge(isPro)} style={{ alignSelf: 'stretch' }} />
         </Card>
       ) : (
         <>
@@ -136,7 +136,7 @@ export default function Home() {
 
           <Row style={{ justifyContent: 'space-between', marginTop: 2 }}>
             <Body style={{ fontWeight: '600' }}>Your challenges</Body>
-            <Pressable accessibilityRole="button" hitSlop={10} onPress={() => startNewChallenge(views.length, isPro)}>
+            <Pressable accessibilityRole="button" hitSlop={10} onPress={() => startNewChallenge(isPro)}>
               <Text style={{ color: c.primary, fontSize: 15, fontWeight: '600' }}>New</Text>
             </Pressable>
           </Row>

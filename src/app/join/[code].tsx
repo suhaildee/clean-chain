@@ -9,12 +9,12 @@ import { SignIn } from '@/components/SignIn';
 import { Chain } from '@/components/Chain';
 import { SafetyNoticeBody } from '@/components/SafetyNotice';
 import { Body, Button, Card, Muted, Screen, Title } from '@/components/ui';
-import { config } from '@/config';
 import { shortLabel } from '@/lib/dates';
 import { InvitePreview, joinByCode, previewInvite, supabaseConfigured } from '@/lib/groups';
 import { habitTitle } from '@/lib/habits';
+import { freeSlots } from '@/lib/navigation';
 import { askForNotifications } from '@/lib/reminders';
-import { activeChallenges, getState, markOnboarded, updateSettings, useAppState } from '@/store/store';
+import { getState, markOnboarded, updateSettings, useAppState } from '@/store/store';
 import { useColors } from '@/theme';
 
 export default function Join() {
@@ -34,10 +34,10 @@ export default function Join() {
   }, [userId, code]);
 
   const join = async () => {
-    // Free: one active challenge at a time, including groups you join (brief, section 6).
+    // Free: one group at a time, groups you join included (brief, section 6).
     const s = getState();
     const already = s.challenges.some((x) => x.id === preview?.challengeId);
-    if (!s.settings.isPro && !already && activeChallenges(s).length >= config.free.maxActiveChallenges) {
+    if (!s.settings.isPro && !already && !freeSlots(s).group) {
       router.push({ pathname: '/paywall', params: { reason: 'groups' } });
       return;
     }
