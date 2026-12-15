@@ -243,6 +243,7 @@ export async function syncGroups(): Promise<void> {
       customLabel: row.custom_label,
       why: old?.why ?? null, // kept on the phone only
       reminderMessage: old?.reminderMessage ?? null,
+      finishSeen: old?.finishSeen,
       // Your own chain counts from the day you joined, to the group's last day.
       startDate: myJoin > row.start_date ? myJoin : row.start_date,
       lengthDays: row.length_days == null ? null : Math.max(1, row.length_days - Math.max(0, diffDays(row.start_date, myJoin))),
@@ -556,4 +557,13 @@ export async function reportUser(userId: string, challengeId: string | null, rea
     .from('reports')
     .insert({ reporter_id: me, reported_id: userId, challenge_id: challengeId, reason, details: details?.slice(0, 500) || null });
   fail(error);
+}
+
+/** The creator gives the whole group more days (null = open-ended). */
+export async function extendGroup(c: Challenge, moreDays: number | null): Promise<void> {
+  if (!c.remote) return;
+  const length = moreDays == null || c.remote.lengthDays == null ? null : c.remote.lengthDays + moreDays;
+  const { error } = await supabase.from('challenges').update({ length_days: length }).eq('id', c.id);
+  fail(error);
+  await syncGroups();
 }

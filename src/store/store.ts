@@ -140,9 +140,7 @@ export function checkIn(challengeId: string, date: LocalDate, status: CheckinSta
     ...updated,
     // Money milestones are Pro, for habits that cost money.
     moneyOn: updated.moneyOn && state.settings.isPro && habitCosts(updated.habit),
-  }).filter(
-    (m) => !state.celebrated.includes(`${c.id}:${m.kind}:${m.value}`),
-  );
+  }).filter((m) => !state.celebrated.includes(`${c.id}:${m.kind}:${m.value}`));
   if (updated.remote && state.userId) {
     const me = state.userId;
     updated.remote = {
@@ -157,7 +155,12 @@ export function checkIn(challengeId: string, date: LocalDate, status: CheckinSta
   });
   if (updated.remote) {
     remoteHooks.checkin(updated, date, status);
-    if (reached.length > 0) remoteHooks.milestones(updated, reached.map((m) => ({ ...m, group: false })), date);
+    if (reached.length > 0)
+      remoteHooks.milestones(
+        updated,
+        reached.map((m) => ({ ...m, group: false })),
+        date,
+      );
   }
   return reached;
 }
@@ -178,9 +181,10 @@ export function undoCheckIn(challengeId: string, date: LocalDate, now = new Date
   const updated: Challenge = {
     ...c,
     checkins: c.checkins.filter((x) => x.date !== date),
-    remote: c.remote && me
-      ? { ...c.remote, groupCheckins: c.remote.groupCheckins.filter((x) => !(x.userId === me && x.date === date)) }
-      : c.remote,
+    remote:
+      c.remote && me
+        ? { ...c.remote, groupCheckins: c.remote.groupCheckins.filter((x) => !(x.userId === me && x.date === date)) }
+        : c.remote,
   };
   set({ ...state, challenges: state.challenges.map((x) => (x.id === c.id ? updated : x)) });
   if (c.remote) remoteHooks.undo(c, date);
@@ -245,7 +249,10 @@ export function applyFreeze(challengeId: string, date: LocalDate, now = new Date
   return true;
 }
 
-export function updateChallenge(challengeId: string, patch: Partial<Pick<Challenge, 'reminder' | 'reminderMessage' | 'why' | 'dailyCost' | 'moneyOn'>>) {
+export function updateChallenge(
+  challengeId: string,
+  patch: Partial<Pick<Challenge, 'reminder' | 'reminderMessage' | 'why' | 'dailyCost' | 'moneyOn'>>,
+) {
   set({
     ...state,
     challenges: state.challenges.map((x) => (x.id === challengeId ? { ...x, ...patch } : x)),
@@ -257,6 +264,41 @@ export function endChallenge(challengeId: string, now = new Date()) {
     ...state,
     challenges: state.challenges.map((x) => (x.id === challengeId ? { ...x, endedAt: now.toISOString() } : x)),
   });
+}
+
+/** Ran its full length (not ended early) and the finish screen hasn't shown yet. */
+export function needsFinish(c: Challenge, now = new Date()): boolean {
+  const end = endDate(c.startDate, c.lengthDays);
+  return !c.endedAt && !c.finishSeen && end != null && localDate(now, c.timeZone) > end;
+}
+
+export function markFinishSeen(challengeId: string) {
+  set({ ...state, challenges: state.challenges.map((x) => (x.id === challengeId ? { ...x, finishSeen: true } : x)) });
+}
+
+/** Solo: keep the same chain going for more days (null = open-ended). */
+export function extendChallenge(challengeId: string, moreDays: number | null) {
+  set({
+    ...state,
+    challenges: state.challenges.map((x) =>
+      x.id === challengeId && !x.remote
+        ? { ...x, lengthDays: moreDays == null || x.lengthDays == null ? null : x.lengthDays + moreDays, finishSeen: false }
+        : x,
+    ),
+  });
+}
+
+/** The same challenge again, starting today, as a fresh chain. */
+export function draftFrom(c: Challenge): ChallengeDraft {
+  return {
+    habit: c.habit,
+    customLabel: c.customLabel,
+    why: c.why,
+    lengthDays: c.remote ? c.remote.lengthDays : c.lengthDays,
+    dailyCost: c.dailyCost,
+    moneyOn: c.moneyOn,
+    reminder: c.reminder,
+  };
 }
 
 export function deleteChallenge(challengeId: string) {
@@ -278,7 +320,11 @@ export function celebrateGroupMilestones(challengeId: string, items: GroupMilest
   const fresh = items.filter((m) => !state.celebrated.includes(`${c.id}:${m.kind}:${m.value}`));
   if (fresh.length === 0) return [];
   set({ ...state, celebrated: [...state.celebrated, ...fresh.map((m) => `${c.id}:${m.kind}:${m.value}`)] });
-  remoteHooks.milestones(c, fresh.map((m) => ({ ...m, group: true })), localDate(now, c.timeZone));
+  remoteHooks.milestones(
+    c,
+    fresh.map((m) => ({ ...m, group: true })),
+    localDate(now, c.timeZone),
+  );
   return fresh;
 }
 

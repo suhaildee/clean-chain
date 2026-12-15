@@ -88,6 +88,8 @@ export interface Challenge {
   createdAt: string;
   /** Set when the user ends or deletes an open-ended challenge early. */
   endedAt: string | null;
+  /** The finish screen has been shown for this challenge. */
+  finishSeen?: boolean;
   remote?: RemoteInfo | null;
 }
 

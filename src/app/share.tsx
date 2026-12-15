@@ -21,7 +21,7 @@ import { useAppState } from '@/store/store';
 import { useColors } from '@/theme';
 
 /** chain: days in a row (value, or the current chain). group: the group chain. */
-type Kind = 'chain' | 'complete' | 'money' | 'group';
+type Kind = 'chain' | 'complete' | 'money' | 'group' | 'recap';
 
 const FORMATS: { id: CardFormat; label: string }[] = [
   { id: 'story', label: 'Story' },
@@ -83,19 +83,27 @@ export default function SharePicker() {
         ? 'kept, not spent'
         : kind === 'complete'
           ? 'days. A full chain.'
-          : kind === 'group'
-            ? n === 1 ? 'day together' : 'days together'
-            : n === 1 ? 'day' : 'days in a row',
+          : kind === 'recap'
+            ? n === 1
+              ? 'clean day'
+              : 'clean days'
+            : kind === 'group'
+              ? n === 1
+                ? 'day together'
+                : 'days together'
+              : n === 1
+                ? 'day'
+                : 'days in a row',
     habitLine: showHabit ? `without ${without}` : null,
     moneyLine: showMoney && canMoney ? `${formatMoney(v.money)} kept` : null,
     friendsLine: withFriends ? `With ${withFriends}` : null,
-    links: kind === 'money' ? Math.max(v.chain, 1) : n,
+    links: kind === 'money' ? Math.max(v.chain, 1) : kind === 'recap' ? Math.max(v.longest, 1) : n,
   };
 
   const link = challenge.remote ? config.inviteUrl(challenge.remote.inviteCode) : config.webUrl;
   const what = kind === 'money' ? `${formatMoney(n)} kept` : `${n} ${n === 1 ? 'day' : 'days'}`;
   const defaultCaption = [
-    `${what}${showHabit ? ` without ${without}` : ''}${kind === 'complete' ? ', done' : ''}${withFriends ? ` with ${withFriends}` : ''}.`,
+    `${kind === 'recap' ? `${n} clean ${n === 1 ? 'day' : 'days'}` : what}${showHabit ? ` without ${without}` : ''}${kind === 'complete' || kind === 'recap' ? ', done' : ''}${withFriends ? ` with ${withFriends}` : ''}.`,
     "One link a day. Who's in for the next one?",
     link,
   ].join(' ');
@@ -135,7 +143,14 @@ export default function SharePicker() {
       </View>
 
       <View
-        style={{ alignSelf: 'center', width: CARD_WIDTH * previewScale, height: h * previewScale, borderRadius: 18, overflow: 'hidden', marginVertical: 8 }}
+        style={{
+          alignSelf: 'center',
+          width: CARD_WIDTH * previewScale,
+          height: h * previewScale,
+          borderRadius: 18,
+          overflow: 'hidden',
+          marginVertical: 8,
+        }}
         accessibilityLabel={`Card preview: ${content.big} ${content.unit}${content.habitLine ? ` ${content.habitLine}` : ''}`}>
         <View style={{ transform: [{ scale: previewScale }], transformOrigin: 'top left' }}>
           <ShareCard ref={cardRef} content={content} format={format} />
@@ -208,7 +223,8 @@ export default function SharePicker() {
             accessibilityRole="button"
             accessibilityLabel={t.id === 'instagram' ? 'Instagram Stories' : t.label}
             style={({ pressed }) => ({ alignItems: 'center', gap: 6, width: 64, opacity: busy ? 0.5 : pressed ? 0.6 : 1 })}>
-            <View style={{ width: 54, height: 54, borderRadius: 27, backgroundColor: c.tint, alignItems: 'center', justifyContent: 'center' }}>
+            <View
+              style={{ width: 54, height: 54, borderRadius: 27, backgroundColor: c.tint, alignItems: 'center', justifyContent: 'center' }}>
               <SymbolView name={t.icon} tintColor={c.primary} size={24} />
             </View>
             <Text style={{ color: c.text, fontSize: 12 }} numberOfLines={1}>

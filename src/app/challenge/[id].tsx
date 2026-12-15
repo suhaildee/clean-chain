@@ -418,7 +418,13 @@ export default function ChallengeDetail() {
         )}
       </Card>
 
-      {v.group && v.group.chain > 0 ? (
+      {!isActive(challenge) && v.cleanDays > 0 ? (
+        <Button
+          icon="square.and.arrow.up"
+          title="Share your recap"
+          onPress={() => router.push({ pathname: '/share', params: { id: challenge.id, kind: 'recap', value: String(v.cleanDays) } })}
+        />
+      ) : v.group && v.group.chain > 0 ? (
         <Button
           icon="square.and.arrow.up"
           title="Share the group card"

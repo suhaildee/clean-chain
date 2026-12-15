@@ -13,7 +13,7 @@ import { longLabel } from '@/lib/dates';
 import { startNewChallenge } from '@/lib/navigation';
 import { formatMoney } from '@/lib/money';
 import { useNow } from '@/lib/useNow';
-import { applyFreeze, celebrateGroupMilestones, isActive, useAppState } from '@/store/store';
+import { applyFreeze, celebrateGroupMilestones, isActive, needsFinish, useAppState } from '@/store/store';
 import { useColors } from '@/theme';
 
 function greeting(now: Date) {
@@ -28,10 +28,7 @@ export default function Home() {
   const name = useAppState((s) => s.displayName);
   const isPro = useAppState((s) => s.settings.isPro);
 
-  const views = useMemo(
-    () => challenges.filter((x) => isActive(x, now)).map((x) => viewChallenge(x, now)),
-    [challenges, now],
-  );
+  const views = useMemo(() => challenges.filter((x) => isActive(x, now)).map((x) => viewChallenge(x, now)), [challenges, now]);
   // Ask about the challenge that still needs an answer first.
   const main = views.find((v) => v.toAnswer.length > 0) ?? views[0];
 
@@ -40,6 +37,13 @@ export default function Home() {
   useFocusEffect(
     useCallback(() => {
       const t = setTimeout(() => {
+        // A challenge that just reached its end gets its finish screen once,
+        // after its last day has been answered (or can't be any more).
+        const done = challenges.find((x) => needsFinish(x, now) && viewChallenge(x, now).toAnswer.length === 0);
+        if (done) {
+          router.push({ pathname: '/finished', params: { id: done.id } });
+          return;
+        }
         for (const v of views) {
           if (!v.group || v.group.members.length < 2) continue;
           const fresh = celebrateGroupMilestones(v.c.id, groupMilestonesNow(v.group.days, v.c.remote?.lengthDays ?? null));
@@ -50,7 +54,7 @@ export default function Home() {
         }
       }, 700);
       return () => clearTimeout(t);
-    }, [views]),
+    }, [views, challenges, now]),
   );
 
   return (
@@ -78,9 +82,7 @@ export default function Home() {
           <FriendMilestones views={views} today={main.today} />
 
           {main.group && main.group.members.length > 1 && (
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => router.push({ pathname: '/challenge/[id]', params: { id: main.c.id } })}>
+            <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/challenge/[id]', params: { id: main.c.id } })}>
               <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
                 <Avatars names={main.group.members.map((m) => m.emoji)} />
                 <Body style={{ flex: 1, fontSize: 15 }}>{groupLine(main)}</Body>
@@ -108,7 +110,15 @@ export default function Home() {
           {main.freezable && (
             <Card style={{ gap: 10 }}>
               <Row>
-                <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: c.tint, alignItems: 'center', justifyContent: 'center' }}>
+                <View
+                  style={{
+                    width: 40,
+                    height: 40,
+                    borderRadius: 12,
+                    backgroundColor: c.tint,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}>
                   <SymbolView name="snowflake" tintColor={c.primary} size={22} />
                 </View>
                 <Body style={{ flex: 1, fontWeight: '600' }}>Missed yesterday?</Body>
