@@ -17,11 +17,12 @@ import {
   localChallenges,
   setRemoteChallenges,
   setRemoteHooks,
+  addSentCheers,
   setUserId,
 } from '@/store/store';
-import type { Challenge, Member } from '@/store/types';
+import type { Challenge, CheerKind, Member } from '@/store/types';
 
-import { deviceTimeZone, diffDays, localDate, LocalDate } from './dates';
+import { addDays, deviceTimeZone, diffDays, localDate, LocalDate } from './dates';
 import type { HabitId } from './habits';
 import { supabase, supabaseConfigured } from './supabase';
 
@@ -177,6 +178,20 @@ export async function syncGroups(): Promise<void> {
 
   const groupCheckins = await Promise.all(ids.map((id) => supabase.rpc('group_checkins', { p_challenge: id })));
 
+  // Recent milestones (mine, friends' and the group's) and cheers I sent.
+  const since = addDays(localDate(new Date(), deviceTimeZone()), -3);
+  const [milestones, sent] = await Promise.all([
+    supabase.from('milestones').select('id, challenge_id, user_id, kind, value, reached_on').in('challenge_id', ids).gte('reached_on', since),
+    supabase
+      .from('cheers')
+      .select('challenge_id, to_user_id, milestone, kind, created_at')
+      .eq('from_user_id', me)
+      .in('challenge_id', ids)
+      .gte('created_at', new Date(Date.now() - 4 * 86400000).toISOString()),
+  ]);
+  fail(milestones.error);
+  fail(sent.error);
+
   const reminderById = new Map((mine ?? []).map((m) => [m.challenge_id, fromTime(m.reminder_time)]));
   const existing = new Map(getState().challenges.map((c) => [c.id, c]));
 
@@ -227,6 +242,28 @@ export async function syncGroups(): Promise<void> {
         members: memberList,
         groupCheckins: gc.map((c) => ({ userId: c.user_id, date: c.date, status: c.status as 'clean' | 'slipped' | 'reset' })),
         groupFreezes: (freezes.data ?? []).filter((f) => f.challenge_id === row.id).map((f) => ({ userId: f.user_id, date: f.date })),
+        friendMilestones: (milestones.data ?? [])
+          .filter((m) => m.challenge_id === row.id && m.user_id && m.user_id !== me && ['chain', 'complete', 'money'].includes(m.kind))
+          .map((m) => ({
+            id: m.id,
+            userId: m.user_id!,
+            kind: m.kind as 'chain' | 'complete' | 'money',
+            value: m.value,
+            reachedOn: m.reached_on,
+          })),
+        groupMilestoneIds: Object.fromEntries(
+          (milestones.data ?? [])
+            .filter((m) => m.challenge_id === row.id && m.user_id == null)
+            .map((m) => [`${m.kind}:${m.value}`, m.id]),
+        ),
+        cheersSent: (sent.data ?? [])
+          .filter((x) => x.challenge_id === row.id)
+          .map((x) => ({
+            toUserId: x.to_user_id,
+            milestoneId: x.milestone,
+            kind: x.kind as CheerKind,
+            sentOn: localDate(new Date(x.created_at), deviceTimeZone()),
+          })),
       },
     } satisfies Challenge;
   });
@@ -386,4 +423,57 @@ setRemoteHooks({
       if (error) syncGroups().catch(() => {});
     });
   },
+  milestones: (c, items, reachedOn) => {
+    const me = getState().userId;
+    if (!me) return;
+    // A unique index keeps one row per milestone. One insert each, so a row
+    // another member already wrote (error 23505) doesn't block the rest.
+    for (const m of items) {
+      supabase
+        .from('milestones')
+        .insert({ challenge_id: c.id, user_id: m.group ? null : me, kind: m.kind, value: m.value, reached_on: reachedOn })
+        .then(() => {});
+    }
+  },
 });
+
+// ---------------------------------------------------------------------------
+// Cheers (brief, section 5a): presets only, one quiet push each
+// ---------------------------------------------------------------------------
+
+export const CHEERS: { kind: CheerKind; label: string }[] = [
+  { kind: 'proud', label: 'Proud of you' },
+  { kind: 'keep_going', label: 'Keep going' },
+  { kind: 'inspiring', label: 'Inspiring' },
+];
+
+/**
+ * Send a cheer to one or more fellow members. A cheer already sent today to
+ * the same person for the same milestone is skipped by the server.
+ */
+export async function sendCheer(c: Challenge, toUserIds: string[], kind: CheerKind, milestoneId: string | null = null) {
+  const me = getState().userId;
+  if (!me || !c.remote || toUserIds.length === 0) return;
+  const today = localDate(new Date(), deviceTimeZone());
+  addSentCheers(
+    c.id,
+    toUserIds.map((toUserId) => ({ toUserId, milestoneId, kind, sentOn: today })),
+  );
+  const results = await Promise.all(
+    toUserIds.map((to) =>
+      supabase
+        .from('cheers')
+        .insert({ challenge_id: c.id, from_user_id: me, to_user_id: to, kind, milestone: milestoneId })
+        .select('id')
+        .single(),
+    ),
+  );
+  // 23505: already cheered them today for this. That's fine, just no new push.
+  const failed = results.find((r) => r.error && r.error.code !== '23505');
+  if (failed?.error) {
+    syncGroups().catch(() => {});
+    throw new Error(failed.error.message);
+  }
+  const ids = results.flatMap((r) => (r.data ? [r.data.id] : []));
+  if (ids.length > 0) await supabase.functions.invoke('notify-cheer', { body: { cheerIds: ids } }).catch(() => {});
+}

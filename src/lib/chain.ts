@@ -222,6 +222,28 @@ export type Milestone =
   | { kind: 'complete'; value: number }
   | { kind: 'money'; value: number };
 
+export type GroupMilestone = { kind: 'group_chain' | 'group_complete'; value: number };
+
+/**
+ * Group milestones the group has reached as of now: each chain milestone at or
+ * below the current group chain, plus finishing when every day of a fixed-length
+ * challenge is answered and none broke. Biggest first. The app shows the ones
+ * it hasn't celebrated yet, so every member sees the moment on their next open.
+ */
+export function groupMilestonesNow(days: Day[], lengthDays: number | null): GroupMilestone[] {
+  const out: GroupMilestone[] = [];
+  const chain = currentChain(days);
+  for (const m of GROUP_MILESTONES) if (chain >= m) out.push({ kind: 'group_chain', value: m });
+  if (
+    lengthDays != null &&
+    days.length === lengthDays &&
+    days.every((d) => d.state === 'clean' || d.state === 'frozen')
+  ) {
+    out.push({ kind: 'group_complete', value: lengthDays });
+  }
+  return out.reverse();
+}
+
 /**
  * Milestones newly reached by moving from `before` to `after` days (for example,
  * around a check-in). Returns the biggest first.

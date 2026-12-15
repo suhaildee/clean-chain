@@ -18,6 +18,25 @@ export interface Member {
   allowNameOnCards: boolean;
 }
 
+export type CheerKind = 'proud' | 'keep_going' | 'inspiring';
+
+/** A fellow member's recent milestone, for the card on Home. */
+export interface FriendMilestone {
+  id: string;
+  userId: string;
+  kind: 'chain' | 'complete' | 'money';
+  value: number;
+  reachedOn: LocalDate;
+}
+
+/** A cheer I sent, so the buttons show it was sent. */
+export interface SentCheer {
+  toUserId: string;
+  milestoneId: string | null;
+  kind: CheerKind;
+  sentOn: LocalDate;
+}
+
 /** Extra data for a group challenge stored in Supabase. */
 export interface RemoteInfo {
   inviteCode: string;
@@ -30,6 +49,11 @@ export interface RemoteInfo {
   /** Everyone's check-ins. Other people's slips arrive as 'reset' unless they share them. */
   groupCheckins: { userId: string; date: LocalDate; status: 'clean' | 'slipped' | 'reset' }[];
   groupFreezes: { userId: string; date: LocalDate }[];
+  /** Other members' milestones from the last few days. */
+  friendMilestones?: FriendMilestone[];
+  /** Group milestone rows (user_id null), so cheers can point at them. */
+  groupMilestoneIds?: Record<string, string>;
+  cheersSent?: SentCheer[];
 }
 
 /**

@@ -54,6 +54,8 @@ export interface MemberView {
 
 export interface GroupView {
   chain: number;
+  /** The group's days, for group milestones. */
+  days: Day[];
   members: MemberView[];
   /** Other members who've checked in today, for "Sara checked in. Your turn." */
   othersDone: MemberView[];
@@ -70,14 +72,13 @@ function viewGroup(c: Challenge, now: Date): GroupView | null {
     freezes: r.groupFreezes.filter((f) => f.userId === m.userId).map((f) => f.date),
   }));
   const lengthDays = r.lengthDays;
-  const chain = currentChain(
-    resolveGroupDays({
-      startDate: r.challengeStart,
-      lengthDays,
-      now,
-      members: members.map((x) => ({ joinedOn: x.m.joinedOn, timeZone: x.m.timeZone, checkins: x.checkins, freezes: x.freezes })),
-    }),
-  );
+  const groupDays = resolveGroupDays({
+    startDate: r.challengeStart,
+    lengthDays,
+    now,
+    members: members.map((x) => ({ joinedOn: x.m.joinedOn, timeZone: x.m.timeZone, checkins: x.checkins, freezes: x.freezes })),
+  });
+  const chain = currentChain(groupDays);
   const views: MemberView[] = members.map(({ m, checkins, freezes }) => {
     const start = m.joinedOn > r.challengeStart ? m.joinedOn : r.challengeStart;
     const days = resolveDays({
@@ -101,7 +102,7 @@ function viewGroup(c: Challenge, now: Date): GroupView | null {
     };
   });
   views.sort((a, b) => Number(b.isMe) - Number(a.isMe));
-  return { chain, members: views, othersDone: views.filter((v) => !v.isMe && v.checkedInToday) };
+  return { chain, days: groupDays, members: views, othersDone: views.filter((v) => !v.isMe && v.checkedInToday) };
 }
 
 export function viewChallenge(c: Challenge, now: Date): ChallengeView {

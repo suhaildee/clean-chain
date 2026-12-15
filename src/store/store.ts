@@ -10,6 +10,7 @@ import {
   canFreeze,
   CheckinStatus,
   endDate,
+  GroupMilestone,
   Milestone,
   newMilestones,
   resolveDays,
@@ -17,7 +18,7 @@ import {
 import { deviceTimeZone, localDate, LocalDate } from '@/lib/dates';
 import { HabitId } from '@/lib/habits';
 
-import { AppState, Challenge, initialState, ReminderTime, Settings } from './types';
+import { AppState, Challenge, initialState, ReminderTime, SentCheer, Settings } from './types';
 
 const KEY = 'cleanchain/state/v1';
 
@@ -111,8 +112,10 @@ export function createChallenge(draft: ChallengeDraft, now = new Date()): Challe
 interface RemoteHooks {
   checkin: (c: Challenge, date: LocalDate, status: CheckinStatus) => void;
   freeze: (c: Challenge, date: LocalDate) => void;
+  /** Record milestones so the group can see them (user null = the group's). */
+  milestones: (c: Challenge, items: { kind: string; value: number; group: boolean }[], reachedOn: LocalDate) => void;
 }
-let remoteHooks: RemoteHooks = { checkin: () => {}, freeze: () => {} };
+let remoteHooks: RemoteHooks = { checkin: () => {}, freeze: () => {}, milestones: () => {} };
 /** The groups service registers how group changes are sent to Supabase. */
 export function setRemoteHooks(hooks: RemoteHooks) {
   remoteHooks = hooks;
@@ -144,7 +147,10 @@ export function checkIn(challengeId: string, date: LocalDate, status: CheckinSta
     challenges: state.challenges.map((x) => (x.id === c.id ? updated : x)),
     celebrated: [...state.celebrated, ...reached.map((m) => `${c.id}:${m.kind}:${m.value}`)],
   });
-  if (updated.remote) remoteHooks.checkin(updated, date, status);
+  if (updated.remote) {
+    remoteHooks.checkin(updated, date, status);
+    if (reached.length > 0) remoteHooks.milestones(updated, reached.map((m) => ({ ...m, group: false })), date);
+  }
   return reached;
 }
 
@@ -181,6 +187,30 @@ export function deleteChallenge(challengeId: string) {
 /** Onboarding finished without a local challenge (the first challenge was a group). */
 export function markOnboarded() {
   if (!state.onboarded) set({ ...state, onboarded: true });
+}
+
+/**
+ * Mark group milestones as celebrated on this phone (and record them for the
+ * group). Returns the ones that were new here.
+ */
+export function celebrateGroupMilestones(challengeId: string, items: GroupMilestone[], now = new Date()): GroupMilestone[] {
+  const c = state.challenges.find((x) => x.id === challengeId);
+  if (!c?.remote) return [];
+  const fresh = items.filter((m) => !state.celebrated.includes(`${c.id}:${m.kind}:${m.value}`));
+  if (fresh.length === 0) return [];
+  set({ ...state, celebrated: [...state.celebrated, ...fresh.map((m) => `${c.id}:${m.kind}:${m.value}`)] });
+  remoteHooks.milestones(c, fresh.map((m) => ({ ...m, group: true })), localDate(now, c.timeZone));
+  return fresh;
+}
+
+/** Remember cheers just sent, until the next sync brings them from the server. */
+export function addSentCheers(challengeId: string, cheers: SentCheer[]) {
+  set({
+    ...state,
+    challenges: state.challenges.map((x) =>
+      x.id === challengeId && x.remote ? { ...x, remote: { ...x.remote, cheersSent: [...(x.remote.cheersSent ?? []), ...cheers] } } : x,
+    ),
+  });
 }
 
 /** Replace every cached group challenge with a fresh copy from Supabase. */

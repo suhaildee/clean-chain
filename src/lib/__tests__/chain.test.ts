@@ -10,6 +10,7 @@ import {
   daysLeft,
   endDate,
   groupChain,
+  groupMilestonesNow,
   longestChain,
   moneySaved,
   newMilestones,
@@ -252,5 +253,28 @@ describe('milestones', () => {
     const before = resolveDays({ ...base, lengthDays: null, now, checkins: cleanRange('2026-12-01', '2026-12-06') });
     const after = resolveDays({ ...base, lengthDays: null, now, checkins: cleanRange('2026-12-01', '2026-12-07') });
     expect(newMilestones(before, after, { lengthDays: null, dailyCost: 8, moneyOn: false })).toEqual([{ kind: 'chain', value: 7 }]);
+  });
+});
+
+describe('group milestones', () => {
+  const day = (date: string, state: 'clean' | 'missed' | 'frozen' | 'pending') => ({ date, state });
+  const run = (n: number, state: 'clean' | 'frozen' = 'clean') =>
+    dateRange('2026-12-01', addDays('2026-12-01', n - 1)).map((d) => day(d, state));
+
+  test('chain milestones up to the current group chain, biggest first', () => {
+    expect(groupMilestonesNow(run(15), null)).toEqual([
+      { kind: 'group_chain', value: 14 },
+      { kind: 'group_chain', value: 7 },
+    ]);
+    expect(groupMilestonesNow(run(6), null)).toEqual([]);
+  });
+
+  test('finishing needs every day clean or frozen', () => {
+    const done = run(7);
+    expect(groupMilestonesNow(done, 7)[0]).toEqual({ kind: 'group_complete', value: 7 });
+    const broken = [...run(6), day('2026-12-07', 'missed')];
+    expect(groupMilestonesNow(broken, 7)).toEqual([]);
+    const notYet = [...run(6), day('2026-12-07', 'pending')];
+    expect(groupMilestonesNow(notYet, 7)).toEqual([]);
   });
 });
