@@ -67,6 +67,7 @@ export default function RootLayout() {
         <Stack.Screen name="checkin-done" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
         <Stack.Screen name="milestone" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
         <Stack.Screen name="slip" options={{ presentation: 'fullScreenModal' }} />
+        <Stack.Screen name="group-milestone" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
         <Stack.Screen name="share" options={{ presentation: 'modal' }} />
         <Stack.Screen name="paywall" options={{ presentation: 'modal' }} />
         <Stack.Screen name="safety" options={{ presentation: 'modal' }} />

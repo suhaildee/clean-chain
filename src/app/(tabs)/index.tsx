@@ -1,17 +1,19 @@
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { Chain } from '@/components/Chain';
 import { CheckinCard } from '@/components/CheckinCard';
+import { FriendMilestones } from '@/components/Cheers';
 import { Body, Button, Card, Heading, Muted, Num, ProgressBar, Row, Screen, Tag, Title } from '@/components/ui';
+import { groupMilestonesNow } from '@/lib/chain';
 import { ChallengeView, viewChallenge } from '@/lib/challengeView';
 import { longLabel } from '@/lib/dates';
 import { startNewChallenge } from '@/lib/navigation';
 import { formatMoney } from '@/lib/money';
 import { useNow } from '@/lib/useNow';
-import { applyFreeze, isActive, useAppState } from '@/store/store';
+import { applyFreeze, celebrateGroupMilestones, isActive, useAppState } from '@/store/store';
 import { useColors } from '@/theme';
 
 function greeting(now: Date) {
@@ -32,6 +34,24 @@ export default function Home() {
   );
   // Ask about the challenge that still needs an answer first.
   const main = views.find((v) => v.toAnswer.length > 0) ?? views[0];
+
+  // A group milestone shows to every member on their next visit to Home. The
+  // short wait lets a check-in's own screen open first; leaving Home cancels it.
+  useFocusEffect(
+    useCallback(() => {
+      const t = setTimeout(() => {
+        for (const v of views) {
+          if (!v.group || v.group.members.length < 2) continue;
+          const fresh = celebrateGroupMilestones(v.c.id, groupMilestonesNow(v.group.days, v.c.remote?.lengthDays ?? null));
+          if (fresh.length > 0) {
+            router.push({ pathname: '/group-milestone', params: { id: v.c.id, kind: fresh[0].kind, value: String(fresh[0].value) } });
+            return;
+          }
+        }
+      }, 700);
+      return () => clearTimeout(t);
+    }, [views]),
+  );
 
   return (
     <Screen edges={['top']}>
@@ -54,6 +74,8 @@ export default function Home() {
       ) : (
         <>
           <CheckinCard v={main} now={now} />
+
+          <FriendMilestones views={views} today={main.today} />
 
           {main.group && main.group.members.length > 1 && (
             <Pressable
