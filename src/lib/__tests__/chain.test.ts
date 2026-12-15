@@ -225,6 +225,28 @@ describe('group chain', () => {
     expect(groupChain({ startDate: start, lengthDays: 30, members: [a, b], now })).toBe(3);
     expect(groupChain({ startDate: start, lengthDays: 30, members: [a, { ...b, freezes: ['2026-12-03'] }], now })).toBe(6);
   });
+
+  test('a member who left only counts before the day they left', () => {
+    const now = new Date('2026-12-06T20:00:00Z');
+    const a = { joinedOn: start, timeZone: LDN, checkins: cleanRange(start, '2026-12-06') };
+    // b was clean until the 3rd, then left on the 4th and stopped answering.
+    const b = { joinedOn: start, timeZone: LDN, leftOn: '2026-12-04', checkins: cleanRange(start, '2026-12-03') };
+    expect(groupChain({ startDate: start, lengthDays: 30, members: [a, b], now })).toBe(6);
+    // Without leaving, b's first missed day (the 4th) would have broken it.
+    expect(groupChain({ startDate: start, lengthDays: 30, members: [a, { ...b, leftOn: null }], now })).toBe(1); // the 5th; b's 6th is still open
+  });
+
+  test('a member who misses 2 days in a row is paused: the first miss breaks, later ones do not', () => {
+    const now = new Date('2026-12-08T20:00:00Z');
+    const a = { joinedOn: start, timeZone: LDN, checkins: cleanRange(start, '2026-12-08') };
+    const b = { joinedOn: start, timeZone: LDN, checkins: cleanRange(start, '2026-12-03') }; // misses from the 4th
+    const days = resolveGroupDays({ startDate: start, lengthDays: 30, members: [a, b], now });
+    expect(days.find((d) => d.date === '2026-12-04')?.state).toBe('missed');
+    expect(groupChain({ startDate: start, lengthDays: 30, members: [a, b], now })).toBe(3); // 5th to 7th; b's 8th still open
+    // b checks in again on the 8th: counted again from then.
+    const back = { ...b, checkins: [...b.checkins, { date: '2026-12-08', status: 'clean' as const }] };
+    expect(groupChain({ startDate: start, lengthDays: 30, members: [a, back], now })).toBe(4);
+  });
 });
 
 describe('milestones', () => {

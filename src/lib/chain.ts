@@ -172,6 +172,8 @@ export function nextFreezeDate(freezes: LocalDate[], today: LocalDate): LocalDat
 
 export interface GroupMember {
   joinedOn: LocalDate;
+  /** The day they left (or were removed). Their days before it still count. */
+  leftOn?: LocalDate | null;
   timeZone: string;
   checkins: Checkin[];
   freezes?: LocalDate[];
@@ -188,6 +190,10 @@ export interface GroupInput {
  * The group's state for each challenge day. A day is clean when every member
  * who had joined by then was clean (or frozen); pending while anyone can still
  * answer; broken ('missed') when anyone slipped or missed.
+ *
+ * Brief, section 5b: a member who left counts only before the day they left,
+ * and a member who misses 2 days in a row is "paused": the first missed day
+ * breaks the chain, later missed days don't count until they check in again.
  */
 export function resolveGroupDays(input: GroupInput): Day[] {
   if (input.members.length === 0) return [];
@@ -201,7 +207,7 @@ export function resolveGroupDays(input: GroupInput): Day[] {
       timeZone: m.timeZone,
       now: input.now,
     });
-    return { start, map: new Map(days.map((d) => [d.date, d.state])) };
+    return { start, leftOn: m.leftOn ?? null, map: new Map(days.map((d) => [d.date, d.state])) };
   });
 
   // The group's days run up to the latest "today" among members, so a member
@@ -214,7 +220,8 @@ export function resolveGroupDays(input: GroupInput): Day[] {
 
   return dateRange(input.startDate, last).map((date) => {
     const states = perMember
-      .filter((m) => m.start <= date)
+      .filter((m) => m.start <= date && (m.leftOn == null || date < m.leftOn))
+      .filter((m) => !(m.map.get(date) === 'missed' && m.map.get(addDays(date, -1)) === 'missed'))
       .map((m) => m.map.get(date) ?? 'pending'); // behind in time: still pending
     let state: DayState;
     if (states.length === 0) state = 'pending';
