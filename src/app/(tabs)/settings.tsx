@@ -7,6 +7,7 @@ import { Alert, Pressable, Switch, Text, TextInput, View } from 'react-native';
 import { Card, Muted, Screen, Title } from '@/components/ui';
 import { config } from '@/config';
 import { deleteAccount, updateProfile } from '@/lib/groups';
+import { purchasesConfigured, restore } from '@/lib/purchases';
 import { setDisplayName, updateSettings, useAppState } from '@/store/store';
 import { useColors } from '@/theme';
 
@@ -113,7 +114,16 @@ export default function Settings() {
 
       <Section title="Clean Chain Pro">
         <Item icon="sparkles" label={settings.isPro ? 'You have Pro' : 'See Pro'} onPress={() => router.push('/paywall')} />
-        <Item icon="arrow.clockwise" label="Restore purchases" onPress={() => Alert.alert('Restore purchases', 'Purchases connect in the TestFlight build.')} />
+        <Item icon="arrow.clockwise" label="Restore purchases" onPress={async () => {
+            if (!purchasesConfigured) return Alert.alert('Restore purchases', 'Purchases switch on once RevenueCat is set up.');
+            try {
+              const ok = await restore();
+              Alert.alert(ok ? 'Pro restored' : 'Nothing to restore', ok ? 'Welcome back.' : "We couldn't find a Pro purchase for this Apple ID.");
+            } catch {
+              Alert.alert("Couldn't restore", 'Please try again.');
+            }
+          }}
+        />
       </Section>
 
       <Section title="About">
@@ -129,7 +139,7 @@ export default function Settings() {
         </Muted>
       </Section>
 
-      {__DEV__ && (
+      {__DEV__ && !purchasesConfigured && (
         <Section title="Developer">
           <Item icon="hammer" label="Pretend I have Pro">
             <Switch value={settings.isPro} onValueChange={(v) => updateSettings({ isPro: v })} trackColor={{ true: c.primary }} />

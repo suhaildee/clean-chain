@@ -1,16 +1,17 @@
 /**
- * Paywall layout (brief, section 6). Purchases are wired to RevenueCat in
- * week 3: plans and prices will come from RevenueCat offerings, never from
- * code. Until then the buttons explain that purchases aren't connected.
+ * Paywall (brief, section 6). Plans and prices come from the RevenueCat
+ * offering, never from code. Without a RevenueCat key the buttons explain
+ * that purchases aren't connected yet.
  */
 import { router, useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { SymbolView, type SFSymbol } from 'expo-symbols';
-import { useState } from 'react';
-import { Alert, Pressable, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, Alert, Pressable, Text, View } from 'react-native';
 
 import { Body, Button, Muted, Row, Screen, Tag, Title } from '@/components/ui';
 import { config } from '@/config';
+import { buy as buyPlan, loadPlans, purchasesConfigured, restore, type Plan as StorePlan } from '@/lib/purchases';
 import { useColors } from '@/theme';
 
 const HEADLINES: Record<string, string> = {
@@ -44,22 +45,60 @@ export default function Paywall() {
   const c = useColors();
   const { reason } = useLocalSearchParams<{ reason?: string }>();
   const [plan, setPlan] = useState<Plan>('yearly');
+  const [store, setStore] = useState<StorePlan[] | null>(null);
+  const [busy, setBusy] = useState(false);
 
-  const buy = () =>
-    Alert.alert('Not connected yet', 'Purchases are set up in RevenueCat for the TestFlight build. Prices will show here from the App Store.');
+  useEffect(() => {
+    loadPlans()
+      .then(setStore)
+      .catch(() => setStore([]));
+  }, []);
+
+  const chosen = store?.find((p) => p.id === plan) ?? null;
+  const trial = plan === 'yearly' && (chosen ? chosen.trial : true);
+
+  const notConnected = () =>
+    Alert.alert('Not connected yet', 'Purchases switch on once RevenueCat is set up. Prices will show here from the App Store.');
+
+  async function buy() {
+    if (!purchasesConfigured || !chosen) return notConnected();
+    setBusy(true);
+    try {
+      if (await buyPlan(chosen)) router.back();
+    } catch {
+      Alert.alert('Purchase failed', "You haven't been charged. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function onRestore() {
+    if (!purchasesConfigured) return notConnected();
+    setBusy(true);
+    try {
+      if (await restore()) {
+        Alert.alert('Pro restored', 'Welcome back.');
+        router.back();
+      } else Alert.alert('Nothing to restore', "We couldn't find a Pro purchase for this Apple ID.");
+    } catch {
+      Alert.alert("Couldn't restore", 'Please try again.');
+    } finally {
+      setBusy(false);
+    }
+  }
 
   return (
     <Screen
       footer={
         <>
-          <Button title={plan === 'yearly' ? 'Start free trial' : 'Continue'} onPress={buy} />
+          <Button title={trial ? 'Start free trial' : 'Continue'} onPress={buy} disabled={busy} />
           {reason === 'onboarding' && <Button kind="ghost" title="Skip for now" onPress={() => router.back()} />}
           <Muted style={{ fontSize: 12, textAlign: 'center', lineHeight: 17 }}>
             Subscriptions renew automatically until cancelled in Settings, at least 24 hours before the end of the period. The
             yearly trial converts to a paid subscription unless cancelled before it ends.
           </Muted>
           <Row style={{ justifyContent: 'center', gap: 18 }}>
-            <SmallLink label="Restore purchases" onPress={() => Alert.alert('Restore purchases', 'Connects in the TestFlight build.')} />
+            <SmallLink label="Restore purchases" onPress={onRestore} />
             <SmallLink label="Privacy" onPress={() => WebBrowser.openBrowserAsync(config.privacyUrl)} />
             <SmallLink label="Terms" onPress={() => WebBrowser.openBrowserAsync(config.termsUrl)} />
           </Row>
@@ -86,8 +125,10 @@ export default function Paywall() {
         ))}
       </View>
       <View style={{ gap: 10 }} accessibilityRole="radiogroup">
-        {PLANS.map((p) => {
+        {purchasesConfigured && store === null && <ActivityIndicator color={c.primary} />}
+        {PLANS.filter((p) => !store?.length || store.some((s) => s.id === p.id)).map((p) => {
           const on = plan === p.id;
+          const sp = store?.find((s) => s.id === p.id);
           return (
             <Pressable
               key={p.id}
@@ -112,7 +153,14 @@ export default function Paywall() {
                 <Muted style={{ fontSize: 14 }}>{p.note}</Muted>
               </View>
               {/* Price comes from RevenueCat (storeProduct.priceString). */}
-              <Muted style={{ fontSize: 14 }}>App Store price</Muted>
+              {sp ? (
+                <View style={{ alignItems: 'flex-end' }}>
+                  <Text style={{ fontSize: 17, fontWeight: '700', color: c.text }}>{sp.price}</Text>
+                  {sp.perMonth && <Muted style={{ fontSize: 13 }}>{sp.perMonth}/month</Muted>}
+                </View>
+              ) : (
+                <Muted style={{ fontSize: 14 }}>App Store price</Muted>
+              )}
             </Pressable>
           );
         })}

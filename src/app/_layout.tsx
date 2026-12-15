@@ -5,6 +5,7 @@ import { useEffect } from 'react';
 import { AppState, useColorScheme } from 'react-native';
 
 import { restoreSession, syncGroups } from '@/lib/groups';
+import { startPurchases } from '@/lib/purchases';
 import { registerForPush } from '@/lib/push';
 import { rescheduleReminders } from '@/lib/reminders';
 import { subscribe } from '@/store/store';
@@ -36,7 +37,8 @@ export default function RootLayout() {
     // Accounts and group challenges: restore on launch, refresh when the app comes back.
     restoreSession()
       .then(() => registerForPush())
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => startPurchases());
     const sub = AppState.addEventListener('change', (state) => {
       if (state === 'active') syncGroups().catch(() => {});
     });
