@@ -20,8 +20,8 @@ export default function RootLayout() {
     colors: {
       ...base.colors,
       primary: scheme === 'dark' ? '#A3E635' : '#18181B',
-      background: scheme === 'dark' ? '#0E0E10' : '#FAFAF7',
-      card: scheme === 'dark' ? '#1C1C1F' : '#FFFFFF',
+      background: scheme === 'dark' ? '#0B1412' : '#FAFAF7',
+      card: scheme === 'dark' ? '#13201D' : '#FFFFFF',
     },
   };
 
