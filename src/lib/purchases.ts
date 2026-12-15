@@ -41,7 +41,9 @@ export function startPurchases() {
   started = true;
   Purchases.configure({ apiKey, appUserID: getState().userId ?? undefined });
   Purchases.addCustomerInfoUpdateListener(applyCustomerInfo);
-  Purchases.getCustomerInfo().then(applyCustomerInfo).catch(() => {});
+  Purchases.getCustomerInfo()
+    .then(applyCustomerInfo)
+    .catch(() => {});
 
   let lastUser = getState().userId;
   subscribe(() => {
@@ -53,13 +55,21 @@ export function startPurchases() {
   });
 }
 
+/** Re-reads Pro from RevenueCat, e.g. after a referral month is granted. */
+export async function refreshPro(): Promise<void> {
+  if (!apiKey) return;
+  await Purchases.invalidateCustomerInfoCache();
+  applyCustomerInfo(await Purchases.getCustomerInfo());
+}
+
 const PACKAGE_TYPES: Record<string, PlanId> = { ANNUAL: 'yearly', MONTHLY: 'monthly', LIFETIME: 'lifetime' };
 
 /** The plans in the current offering, yearly first. Empty when not configured. */
 export async function loadPlans(): Promise<Plan[]> {
   if (!apiKey) return [];
   const offerings = await Purchases.getOfferings();
-  const current = offerings.current;
+  // Invited friends get the `referred` offering: a 14-day trial instead of 7.
+  const current = (getState().settings.referred && offerings.all.referred) || offerings.current;
   if (!current) return [];
   const plans = current.availablePackages.flatMap((pkg): Plan[] => {
     const id = PACKAGE_TYPES[pkg.packageType];

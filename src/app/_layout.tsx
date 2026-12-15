@@ -6,6 +6,7 @@ import { AppState, useColorScheme } from 'react-native';
 
 import { deviceTimeZone } from '@/lib/dates';
 import { restoreSession, syncGroups, updateProfile } from '@/lib/groups';
+import { syncReferrals } from '@/lib/referrals';
 import { startPurchases } from '@/lib/purchases';
 import { registerForPush } from '@/lib/push';
 import { rescheduleReminders } from '@/lib/reminders';
@@ -39,7 +40,10 @@ export default function RootLayout() {
     restoreSession()
       .then(() => registerForPush())
       .catch(() => {})
-      .finally(() => startPurchases());
+      .finally(() => {
+        startPurchases();
+        syncReferrals().catch(() => {});
+      });
     followDeviceTimeZone();
     const sub = AppState.addEventListener('change', (state) => {
       if (state !== 'active') return;
@@ -47,6 +51,7 @@ export default function RootLayout() {
       if (followDeviceTimeZone()) updateProfile({ timezone: deviceTimeZone() }).catch(() => {});
       rescheduleReminders().catch(() => {});
       syncGroups().catch(() => {});
+      syncReferrals().catch(() => {});
     });
     // Tapping a push ("Sara joined your challenge") opens that challenge.
     const tap = Notifications.addNotificationResponseReceivedListener((response) => {
@@ -71,7 +76,10 @@ export default function RootLayout() {
         <Stack.Screen name="index" />
         <Stack.Screen name="onboarding" />
         <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="challenge/[id]" options={{ headerShown: true, title: '', headerBackTitle: 'Home', headerShadowVisible: false }} />
+        <Stack.Screen
+          name="challenge/[id]"
+          options={{ headerShown: true, title: '', headerBackTitle: 'Home', headerShadowVisible: false }}
+        />
         <Stack.Screen name="checkin-done" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
         <Stack.Screen name="milestone" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
         <Stack.Screen name="slip" options={{ presentation: 'fullScreenModal' }} />

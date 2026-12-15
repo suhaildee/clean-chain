@@ -103,6 +103,10 @@ export interface Settings {
   adultConfirmed?: boolean;
   /** The App Store rating prompt has been asked for (once ever). */
   reviewAsked?: boolean;
+  /** Joined through a friend's invite on a new account: sees the 14-day trial. */
+  referred?: boolean;
+  /** Your progress toward free months for inviting friends. */
+  referrals?: { joined: number; towardNext: number; monthsThisYear: number };
   /** Set once RevenueCat is wired up (week 3). A dev toggle in Settings for now. */
   isPro: boolean;
   remindersOn: boolean;

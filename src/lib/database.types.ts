@@ -129,6 +129,17 @@ export type Database = {
     };
     Views: { [_ in never]: never };
     Functions: {
+      my_referrals: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          friends_joined: number;
+          friends_qualified: number;
+          toward_next: number;
+          months_this_year: number;
+          pending_rewards: number;
+          was_referred: boolean;
+        }[];
+      };
       delete_my_account: { Args: Record<PropertyKey, never>; Returns: undefined };
       group_checkins: { Args: { p_challenge: string }; Returns: { date: string; status: string; user_id: string }[] };
       import_solo_challenge: { Args: { p: Json }; Returns: string };

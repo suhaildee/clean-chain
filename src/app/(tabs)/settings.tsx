@@ -6,6 +6,7 @@ import { Alert, Pressable, Switch, Text, TextInput, View } from 'react-native';
 
 import { Card, Muted, Screen, Title } from '@/components/ui';
 import { config } from '@/config';
+import { FRIENDS_PER_MONTH, MONTHS_PER_YEAR } from '@/lib/referrals';
 import { exportMyData } from '@/lib/exportData';
 import { deleteAccount, updateProfile } from '@/lib/groups';
 import { purchasesConfigured, restore } from '@/lib/purchases';
@@ -69,6 +70,24 @@ export default function Settings() {
           onPress={() => router.push('/account')}
         />
       </Section>
+
+      {userId && (
+        <Section title="Invite friends">
+          <Item
+            icon="gift"
+            label={
+              settings.referrals && settings.referrals.monthsThisYear >= MONTHS_PER_YEAR
+                ? `${MONTHS_PER_YEAR} free months earned this year`
+                : `${Math.min(settings.referrals?.towardNext ?? 0, FRIENDS_PER_MONTH)} of ${FRIENDS_PER_MONTH} friends toward a free month`
+            }
+          />
+          <Muted style={{ fontSize: 13, paddingHorizontal: 4 }}>
+            {settings.isPro
+              ? 'You already have Pro, so invites don’t earn free months right now.'
+              : `Invite friends to a group you started. When ${FRIENDS_PER_MONTH} of them join on new accounts and stay clean for 7 days, you get a month of Pro free, up to ${MONTHS_PER_YEAR} a year. They get a 14-day trial.`}
+          </Muted>
+        </Section>
+      )}
 
       <Section title="Reminders">
         <Item icon="bell" label="Daily reminder">

@@ -21,15 +21,11 @@ export default function Milestone() {
   const n = Number(value);
   // Pro: what finishing was worth, for you and the group (brief, section 6).
   const v = viewChallenge(challenge, new Date());
-  const kept =
-    isPro && v.moneyTracked
-      ? { mine: v.money, group: v.group && v.group.members.length > 1 ? v.group.money : null }
-      : null;
+  const kept = isPro && v.moneyTracked ? { mine: v.money, group: v.group && v.group.members.length > 1 ? v.group.money : null } : null;
   const without = habitWithout(challenge.habit, challenge.customLabel);
 
   const big = kind === 'money' ? formatMoney(n) : String(n);
-  const line =
-    kind === 'money' ? 'kept, not spent.' : kind === 'complete' ? 'days. A full chain.' : n === 1 ? 'day.' : 'days in a row.';
+  const line = kind === 'money' ? 'kept, not spent.' : kind === 'complete' ? 'days. A full chain.' : n === 1 ? 'day.' : 'days in a row.';
   const sub =
     kind === 'money'
       ? `Money you'd have spent on ${without}.`
