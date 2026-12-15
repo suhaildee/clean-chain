@@ -12,6 +12,8 @@ export interface Member {
   name: string;
   emoji: string;
   joinedOn: LocalDate;
+  /** The day they left or were removed; their earlier days still count. */
+  leftOn: LocalDate | null;
   timeZone: string;
   isMe: boolean;
   /** The friend lets their name appear on other members' share cards. */

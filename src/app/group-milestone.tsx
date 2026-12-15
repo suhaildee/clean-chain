@@ -33,7 +33,8 @@ export default function GroupMilestone() {
   const r = challenge.remote;
   const n = Number(value);
   const without = habitWithout(challenge.habit, challenge.customLabel);
-  const others = r.members.filter((m) => !m.isMe);
+  const current = r.members.filter((m) => m.leftOn == null);
+  const others = current.filter((m) => !m.isMe);
   const v = viewChallenge(challenge, new Date());
   const groupKept = isPro && v.moneyTracked && v.group ? v.group.money : null;
   const milestoneId = r.groupMilestoneIds?.[`${kind}:${value}`] ?? null;
@@ -61,7 +62,7 @@ export default function GroupMilestone() {
       <View style={{ alignItems: 'center', gap: 10, paddingTop: 40 }}>
         <Tag>GROUP MILESTONE</Tag>
         <View style={{ flexDirection: 'row', gap: 6, marginVertical: 6 }} accessibilityElementsHidden>
-          {r.members.map((m) => (
+          {current.map((m) => (
             <Text key={m.userId} style={{ fontSize: 30 }}>
               {m.emoji}
             </Text>
@@ -72,7 +73,7 @@ export default function GroupMilestone() {
           {kind === 'group_complete' ? 'days. A full chain, together.' : 'days.'}
         </Heading>
         <Muted style={{ textAlign: 'center' }}>
-          {everyone(r.members.length)}, every day. No {without}.
+          {everyone(current.length)}, every day. No {without}.
         </Muted>
         {kind === 'group_complete' && groupKept != null && (
           <View style={{ alignItems: 'center' }}>

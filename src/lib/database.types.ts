@@ -14,9 +14,9 @@ export type Database = {
   public: {
     Tables: {
       challenge_members: {
-        Row: { challenge_id: string; joined_at: string; joined_on: string; reminder_time: string; user_id: string };
-        Insert: { challenge_id: string; joined_at?: string; joined_on: string; reminder_time?: string; user_id: string };
-        Update: { challenge_id?: string; joined_at?: string; joined_on?: string; reminder_time?: string; user_id?: string };
+        Row: { challenge_id: string; joined_at: string; joined_on: string; left_on: string | null; reminder_time: string; user_id: string };
+        Insert: { challenge_id: string; joined_at?: string; joined_on: string; left_on?: string | null; reminder_time?: string; user_id: string };
+        Update: { challenge_id?: string; joined_at?: string; joined_on?: string; left_on?: string | null; reminder_time?: string; user_id?: string };
         Relationships: Rel[];
       };
       challenges: {
@@ -115,6 +115,8 @@ export type Database = {
       group_checkins: { Args: { p_challenge: string }; Returns: { date: string; status: string; user_id: string }[] };
       import_solo_challenge: { Args: { p: Json }; Returns: string };
       join_challenge: { Args: { p_code: string; p_reminder?: string }; Returns: string };
+      leave_challenge: { Args: { p_challenge: string }; Returns: undefined };
+      remove_member: { Args: { p_challenge: string; p_user: string }; Returns: undefined };
       new_invite_code: { Args: Record<PropertyKey, never>; Returns: string };
       preview_invite: {
         Args: { p_code: string };

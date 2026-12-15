@@ -25,6 +25,7 @@ Deno.serve(async (req) => {
     .select('joined_at')
     .eq('challenge_id', challengeId)
     .eq('user_id', me)
+    .is('left_on', null)
     .maybeSingle();
   if (!membership) return new Response('Forbidden', { status: 403 });
   if (Date.now() - new Date(membership.joined_at).getTime() > 10 * 60 * 1000) {
@@ -34,7 +35,7 @@ Deno.serve(async (req) => {
   const { data: profile } = await admin.from('profiles').select('display_name').eq('id', me).single();
   const name = profile?.display_name?.trim() || 'A friend';
 
-  const { data: others } = await admin.from('challenge_members').select('user_id').eq('challenge_id', challengeId).neq('user_id', me);
+  const { data: others } = await admin.from('challenge_members').select('user_id').eq('challenge_id', challengeId).is('left_on', null).neq('user_id', me);
   const ids = (others ?? []).map((o) => o.user_id);
   if (ids.length === 0) return Response.json({ sent: 0 });
 

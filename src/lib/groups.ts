@@ -153,7 +153,7 @@ export async function syncGroups(): Promise<void> {
   const me = getState().userId;
   if (!me) return;
 
-  const { data: mine, error: e1 } = await supabase.from('challenge_members').select('challenge_id, reminder_time').eq('user_id', me);
+  const { data: mine, error: e1 } = await supabase.from('challenge_members').select('challenge_id, reminder_time').eq('user_id', me).is('left_on', null);
   fail(e1);
   const ids = (mine ?? []).map((m) => m.challenge_id);
   if (ids.length === 0) {
@@ -163,7 +163,7 @@ export async function syncGroups(): Promise<void> {
 
   const [challenges, members, freezes, myCheckins] = await Promise.all([
     supabase.from('challenges').select('*').in('id', ids),
-    supabase.from('challenge_members').select('challenge_id, user_id, joined_on').in('challenge_id', ids),
+    supabase.from('challenge_members').select('challenge_id, user_id, joined_on, left_on').in('challenge_id', ids),
     supabase.from('freezes').select('challenge_id, user_id, date').in('challenge_id', ids),
     supabase.from('checkins').select('challenge_id, date, status').eq('user_id', me).in('challenge_id', ids),
   ]);
@@ -207,6 +207,7 @@ export async function syncGroups(): Promise<void> {
         name: m.user_id === me ? 'You' : p?.display_name || 'Friend',
         emoji: p?.avatar_emoji ?? '🙂',
         joinedOn: m.joined_on,
+        leftOn: m.left_on,
         timeZone: p?.timezone ?? 'UTC',
         isMe: m.user_id === me,
         allowNameOnCards: p?.allow_name_on_friend_cards ?? false,
@@ -344,12 +345,18 @@ export async function leaveGroup(challengeId: string): Promise<void> {
   const me = getState().userId;
   const c = getState().challenges.find((x) => x.id === challengeId);
   if (!me || !c?.remote) return;
-  const { error } =
-    c.remote.ownerId === me
-      ? await supabase.from('challenges').delete().eq('id', challengeId)
-      : await supabase.from('challenge_members').delete().eq('challenge_id', challengeId).eq('user_id', me);
+  // Your past days stay in the group; if you created it, it passes to the
+  // longest-standing member (or ends if you were the last one).
+  const { error } = await supabase.rpc('leave_challenge', { p_challenge: challengeId });
   fail(error);
   deleteChallenge(challengeId);
+}
+
+/** The creator removes someone. Their past days stay; they stop counting from today. */
+export async function removeMember(challengeId: string, userId: string): Promise<void> {
+  const { error } = await supabase.rpc('remove_member', { p_challenge: challengeId, p_user: userId });
+  fail(error);
+  await syncGroups();
 }
 
 export async function updateGroupReminder(challengeId: string, reminder: { hour: number; minute: number }) {

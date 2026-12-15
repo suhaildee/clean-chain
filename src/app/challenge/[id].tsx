@@ -1,22 +1,47 @@
-import { DatePicker, Host } from '@expo/ui/swift-ui';
-import { datePickerStyle, tint } from '@expo/ui/swift-ui/modifiers';
-import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
-import { Alert, Pressable, Share, Text, TextInput, View } from 'react-native';
+import { DatePicker, Host } from "@expo/ui/swift-ui";
+import { datePickerStyle, tint } from "@expo/ui/swift-ui/modifiers";
+import { router, Stack, useLocalSearchParams } from "expo-router";
+import { useState } from "react";
+import { Alert, Pressable, Share, Text, TextInput, View } from "react-native";
 
-import { Chain } from '@/components/Chain';
-import { Body, Button, Card, Muted, Num, ProgressBar, Row, Screen, Tag, Title } from '@/components/ui';
-import { endDate, MAX_PAUSE_DAYS } from '@/lib/chain';
-import { viewChallenge } from '@/lib/challengeView';
-import { shortLabel } from '@/lib/dates';
-import { config } from '@/config';
-import { inviteMessage, leaveGroup, updateGroupReminder } from '@/lib/groups';
-import { habitCosts, habitWithout } from '@/lib/habits';
-import { formatMoney } from '@/lib/money';
-import { useNow } from '@/lib/useNow';
-import { currentPause, deleteChallenge, endChallenge, endPause, isActive, startPause, updateChallenge, useAppState } from '@/store/store';
-import { SymbolView } from 'expo-symbols';
-import { rounded, useColors } from '@/theme';
+import { Chain } from "@/components/Chain";
+import {
+  Body,
+  Button,
+  Card,
+  Muted,
+  Num,
+  ProgressBar,
+  Row,
+  Screen,
+  Tag,
+  Title,
+} from "@/components/ui";
+import { endDate, MAX_PAUSE_DAYS } from "@/lib/chain";
+import { viewChallenge } from "@/lib/challengeView";
+import { shortLabel } from "@/lib/dates";
+import { config } from "@/config";
+import {
+  inviteMessage,
+  leaveGroup,
+  removeMember,
+  updateGroupReminder,
+} from "@/lib/groups";
+import { habitCosts, habitWithout } from "@/lib/habits";
+import { formatMoney } from "@/lib/money";
+import { useNow } from "@/lib/useNow";
+import {
+  currentPause,
+  deleteChallenge,
+  endChallenge,
+  endPause,
+  isActive,
+  startPause,
+  updateChallenge,
+  useAppState,
+} from "@/store/store";
+import { SymbolView } from "expo-symbols";
+import { rounded, useColors } from "@/theme";
 
 export default function ChallengeDetail() {
   const c = useColors();
@@ -35,24 +60,44 @@ export default function ChallengeDetail() {
   const isOwner = !!challenge.remote && challenge.remote.ownerId === userId;
   const confirmDelete = () =>
     Alert.alert(
-      challenge.remote ? (isOwner ? 'Delete this group challenge?' : 'Leave this group?') : 'Delete this challenge?',
+      challenge.remote ? "Leave this group?" : "Delete this challenge?",
       challenge.remote
-        ? isOwner
-          ? 'It will be removed for everyone in the group, with all check-ins.'
-          : 'Your check-ins in this challenge will be removed.'
-        : 'Its chain and check-ins will be removed from this phone.',
+        ? isOwner && (v.group?.members.length ?? 0) > 1
+          ? "Your past days stay with the group, and it passes to the person who joined first after you."
+          : "Your past days stay with the group, and the group chain counts the others from today."
+        : "Its chain and check-ins will be removed from this phone.",
       [
-        { text: 'Cancel', style: 'cancel' },
+        { text: "Cancel", style: "cancel" },
         {
-          text: challenge.remote && !isOwner ? 'Leave' : 'Delete',
-          style: 'destructive',
+          text: challenge.remote ? "Leave" : "Delete",
+          style: "destructive",
           onPress: async () => {
             try {
               if (challenge.remote) await leaveGroup(challenge.id);
               else deleteChallenge(challenge.id);
               router.back();
             } catch (e) {
-              Alert.alert('That didn’t work', (e as Error).message);
+              Alert.alert("That didn’t work", (e as Error).message);
+            }
+          },
+        },
+      ],
+    );
+
+  const confirmRemove = (memberId: string, name: string) =>
+    Alert.alert(
+      `Remove ${name}?`,
+      "Their past days stay with the group. They stop counting from today.",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Remove",
+          style: "destructive",
+          onPress: async () => {
+            try {
+              await removeMember(challenge.id, memberId);
+            } catch (e) {
+              Alert.alert("That didn’t work", (e as Error).message);
             }
           },
         },
@@ -60,40 +105,80 @@ export default function ChallengeDetail() {
     );
 
   const confirmEnd = () =>
-    Alert.alert('End this challenge?', `You'll keep your ${v.cleanDays} clean days in your stats.`, [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'End challenge',
-        onPress: () => {
-          router.back();
-          endChallenge(challenge.id);
+    Alert.alert(
+      "End this challenge?",
+      `You'll keep your ${v.cleanDays} clean days in your stats.`,
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "End challenge",
+          onPress: () => {
+            router.back();
+            endChallenge(challenge.id);
+          },
         },
-      },
-    ]);
+      ],
+    );
 
   return (
-    <Screen edges={['bottom']}>
-      <Stack.Screen options={{ title: '' }} />
+    <Screen edges={["bottom"]}>
+      <Stack.Screen options={{ title: "" }} />
       <Title style={{ fontSize: 28 }}>{v.title}</Title>
 
       {v.group ? (
         <Card style={{ backgroundColor: c.primary, gap: 10 }}>
-          <Text style={{ color: '#fff', opacity: 0.85, fontSize: 13, fontWeight: '700', letterSpacing: 0.5 }}>GROUP CHAIN</Text>
-          <Text style={{ color: '#fff' }}>
-            <Text style={{ fontFamily: rounded, fontSize: 52, fontWeight: '900' }}>{v.group.chain}</Text>
-            <Text style={{ fontSize: 18, fontWeight: '600' }}>
-              {' '}
-              {v.group.chain === 1 ? 'day' : 'days'}, {v.group.members.length === 2 ? 'both of you' : v.group.members.length > 2 ? `all ${v.group.members.length} of you` : 'so far'}
+          <Text
+            style={{
+              color: "#fff",
+              opacity: 0.85,
+              fontSize: 13,
+              fontWeight: "700",
+              letterSpacing: 0.5,
+            }}
+          >
+            GROUP CHAIN
+          </Text>
+          <Text style={{ color: "#fff" }}>
+            <Text
+              style={{ fontFamily: rounded, fontSize: 52, fontWeight: "900" }}
+            >
+              {v.group.chain}
+            </Text>
+            <Text style={{ fontSize: 18, fontWeight: "600" }}>
+              {" "}
+              {v.group.chain === 1 ? "day" : "days"},{" "}
+              {v.group.members.length === 2
+                ? "both of you"
+                : v.group.members.length > 2
+                  ? `all ${v.group.members.length} of you`
+                  : "so far"}
             </Text>
           </Text>
           <Chain links={v.group.chain} color={c.linkOnPrimary} />
         </Card>
       ) : (
         <Card style={{ backgroundColor: c.primary, gap: 10 }}>
-          <Text style={{ color: '#fff', opacity: 0.85, fontSize: 13, fontWeight: '700', letterSpacing: 0.5 }}>YOUR CHAIN</Text>
-          <Text style={{ color: '#fff' }}>
-            <Text style={{ fontFamily: rounded, fontSize: 52, fontWeight: '900' }}>{v.chain}</Text>
-            <Text style={{ fontSize: 18, fontWeight: '600' }}> {v.chain === 1 ? 'day' : 'days'} in a row</Text>
+          <Text
+            style={{
+              color: "#fff",
+              opacity: 0.85,
+              fontSize: 13,
+              fontWeight: "700",
+              letterSpacing: 0.5,
+            }}
+          >
+            YOUR CHAIN
+          </Text>
+          <Text style={{ color: "#fff" }}>
+            <Text
+              style={{ fontFamily: rounded, fontSize: 52, fontWeight: "900" }}
+            >
+              {v.chain}
+            </Text>
+            <Text style={{ fontSize: 18, fontWeight: "600" }}>
+              {" "}
+              {v.chain === 1 ? "day" : "days"} in a row
+            </Text>
           </Text>
           <Chain links={v.chain} color={c.linkOnPrimary} />
         </Card>
@@ -101,69 +186,106 @@ export default function ChallengeDetail() {
 
       {v.total ? (
         <View style={{ gap: 8 }}>
-          <Row style={{ justifyContent: 'space-between' }}>
-            <Body style={{ fontWeight: '600', fontSize: 14 }}>
+          <Row style={{ justifyContent: "space-between" }}>
+            <Body style={{ fontWeight: "600", fontSize: 14 }}>
               Day {v.dayNo} of {v.total}
             </Body>
-            {end && <Muted style={{ fontSize: 14 }}>Ends {shortLabel(end)}</Muted>}
+            {end && (
+              <Muted style={{ fontSize: 14 }}>Ends {shortLabel(end)}</Muted>
+            )}
           </Row>
           <ProgressBar value={v.progress} />
         </View>
       ) : (
-        <Muted>Open-ended · Day {v.dayNo} · started {shortLabel(challenge.startDate)}</Muted>
+        <Muted>
+          Open-ended · Day {v.dayNo} · started {shortLabel(challenge.startDate)}
+        </Muted>
       )}
 
       {v.group && (
         <Card style={{ gap: 14 }}>
           {v.group.members.map((m) => (
-            <Row key={m.userId}>
-              <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: c.tint, alignItems: 'center', justifyContent: 'center' }}>
-                <Text style={{ fontSize: 20 }}>{m.emoji}</Text>
-              </View>
-              <View style={{ flex: 1 }}>
-                <Body style={{ fontWeight: '600' }}>{m.name}</Body>
-                <Muted style={{ fontSize: 14 }}>
-                  {m.chain} {m.chain === 1 ? 'link' : 'links'}
-                  {m.restarted && !m.isMe ? ' · chain restarted' : ''}
-                </Muted>
-              </View>
-              {m.checkedInToday ? (
-                <SymbolView name="checkmark.circle.fill" tintColor={c.primary} size={26} accessibilityLabel="Checked in today" />
-              ) : (
-                <Muted style={{ fontSize: 13, fontWeight: '600' }}>Not yet</Muted>
-              )}
-            </Row>
+            <Pressable
+              key={m.userId}
+              disabled={!isOwner || m.isMe}
+              onLongPress={() => confirmRemove(m.userId, m.name)}
+              accessibilityHint={
+                isOwner && !m.isMe
+                  ? "Long press to remove from the group"
+                  : undefined
+              }
+            >
+              <Row>
+                <View
+                  style={{
+                    width: 40,
+                    height: 40,
+                    borderRadius: 20,
+                    backgroundColor: c.tint,
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
+                >
+                  <Text style={{ fontSize: 20 }}>{m.emoji}</Text>
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Body style={{ fontWeight: "600" }}>{m.name}</Body>
+                  <Muted style={{ fontSize: 14 }}>
+                    {m.chain} {m.chain === 1 ? "link" : "links"}
+                    {m.paused
+                      ? " · paused until they check in"
+                      : m.restarted && !m.isMe
+                        ? " · chain restarted"
+                        : ""}
+                  </Muted>
+                </View>
+                {m.checkedInToday ? (
+                  <SymbolView
+                    name="checkmark.circle.fill"
+                    tintColor={c.primary}
+                    size={26}
+                    accessibilityLabel="Checked in today"
+                  />
+                ) : (
+                  <Muted style={{ fontSize: 13, fontWeight: "600" }}>
+                    Not yet
+                  </Muted>
+                )}
+              </Row>
+            </Pressable>
           ))}
         </Card>
       )}
 
       {v.group && (
-        <Card style={{ flexDirection: 'row', alignItems: 'center' }}>
-          <Body style={{ flex: 1, fontWeight: '600' }}>Your chain</Body>
+        <Card style={{ flexDirection: "row", alignItems: "center" }}>
+          <Body style={{ flex: 1, fontWeight: "600" }}>Your chain</Body>
           <Num style={{ fontSize: 22, color: c.primary }}>
-            {v.chain} {v.chain === 1 ? 'link' : 'links'}
+            {v.chain} {v.chain === 1 ? "link" : "links"}
           </Num>
         </Card>
       )}
 
       <Card>
-        <Body style={{ fontWeight: '600' }}>Last {recent.length} days</Body>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        <Body style={{ fontWeight: "600" }}>Last {recent.length} days</Body>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
           {recent.map((d) => (
             <DayDot key={d.date} state={d.state} label={shortLabel(d.date)} />
           ))}
         </View>
-        <Row style={{ gap: 14, flexWrap: 'wrap' }}>
+        <Row style={{ gap: 14, flexWrap: "wrap" }}>
           <Legend color={c.primary} label="Clean" />
           <Legend color={c.amber} label="Slipped" />
           <Legend color={c.borderStrong} label="Missed" />
         </Row>
       </Card>
 
-      <Card style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+      <Card style={{ flexDirection: "row", justifyContent: "space-between" }}>
         <Stat label="Longest" value={String(v.longest)} />
         <Stat label="Clean days" value={String(v.cleanDays)} />
-        {isPro && v.moneyTracked ? <Stat label="You kept" value={formatMoney(v.money)} /> : null}
+        {isPro && v.moneyTracked ? (
+          <Stat label="You kept" value={formatMoney(v.money)} />
+        ) : null}
         {isPro && v.moneyTracked && v.group && v.group.members.length > 1 ? (
           <Stat label="Group kept" value={formatMoney(v.group.money)} />
         ) : null}
@@ -172,23 +294,42 @@ export default function ChallengeDetail() {
       {habitCosts(challenge.habit) && !(isPro && v.moneyTracked) ? (
         isPro ? (
           <Card style={{ gap: 8 }}>
-            <Body style={{ fontWeight: '600' }}>Track money kept</Body>
-            <Muted>What do you usually spend a day on {habitWithout(challenge.habit, challenge.customLabel)}?</Muted>
+            <Body style={{ fontWeight: "600" }}>Track money kept</Body>
+            <Muted>
+              What do you usually spend a day on{" "}
+              {habitWithout(challenge.habit, challenge.customLabel)}?
+            </Muted>
             <TextInput
               keyboardType="decimal-pad"
               placeholder="0.00"
               placeholderTextColor={c.muted}
               accessibilityLabel="Daily spend"
               onEndEditing={(e) => {
-                const n = parseFloat(e.nativeEvent.text.replace(',', '.'));
-                if (!isNaN(n) && n > 0 && n < 10000) updateChallenge(challenge.id, { dailyCost: Math.round(n * 100) / 100, moneyOn: true });
+                const n = parseFloat(e.nativeEvent.text.replace(",", "."));
+                if (!isNaN(n) && n > 0 && n < 10000)
+                  updateChallenge(challenge.id, {
+                    dailyCost: Math.round(n * 100) / 100,
+                    moneyOn: true,
+                  });
               }}
-              style={{ color: c.text, fontSize: 22, fontWeight: '700', fontFamily: rounded }}
+              style={{
+                color: c.text,
+                fontSize: 22,
+                fontWeight: "700",
+                fontFamily: rounded,
+              }}
             />
           </Card>
         ) : (
-          <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/paywall', params: { reason: 'money' } })}>
-            <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() =>
+              router.push({ pathname: "/paywall", params: { reason: "money" } })
+            }
+          >
+            <Card
+              style={{ flexDirection: "row", alignItems: "center", gap: 12 }}
+            >
               <SymbolView name="banknote" tintColor={c.primary} size={22} />
               <Body style={{ flex: 1 }}>See the money you keep</Body>
               <Tag>PRO</Tag>
@@ -199,44 +340,74 @@ export default function ChallengeDetail() {
 
       {challenge.why ? (
         <Card style={{ gap: 6 }}>
-          <Muted style={{ fontSize: 13, fontWeight: '600', letterSpacing: 0.5 }}>YOUR REASON</Muted>
+          <Muted
+            style={{ fontSize: 13, fontWeight: "600", letterSpacing: 0.5 }}
+          >
+            YOUR REASON
+          </Muted>
           <Body style={{ fontSize: 17 }}>“{challenge.why}”</Body>
         </Card>
       ) : null}
 
-      {!challenge.remote && isActive(challenge) && <PauseCard challengeId={challenge.id} isPro={isPro} />}
+      {!challenge.remote && isActive(challenge) && (
+        <PauseCard challengeId={challenge.id} isPro={isPro} />
+      )}
 
       <Card>
-        <Row style={{ justifyContent: 'space-between' }}>
-          <Body style={{ fontWeight: '600' }}>Daily reminder</Body>
+        <Row style={{ justifyContent: "space-between" }}>
+          <Body style={{ fontWeight: "600" }}>Daily reminder</Body>
           <Host matchContents>
             <DatePicker
               selection={reminder}
-              displayedComponents={['hourAndMinute']}
+              displayedComponents={["hourAndMinute"]}
               onDateChange={(d) => {
                 const reminder = { hour: d.getHours(), minute: d.getMinutes() };
                 updateChallenge(challenge.id, { reminder });
-                if (challenge.remote) updateGroupReminder(challenge.id, reminder).catch(() => {});
+                if (challenge.remote)
+                  updateGroupReminder(challenge.id, reminder).catch(() => {});
               }}
-              modifiers={[datePickerStyle('compact'), tint(c.primary)]}
+              modifiers={[datePickerStyle("compact"), tint(c.primary)]}
             />
           </Host>
         </Row>
         {isPro ? (
           <TextInput
-            defaultValue={challenge.reminderMessage ?? ''}
+            defaultValue={challenge.reminderMessage ?? ""}
             placeholder="One tap adds today's link."
             placeholderTextColor={c.muted}
             maxLength={80}
-            onEndEditing={(e) => updateChallenge(challenge.id, { reminderMessage: e.nativeEvent.text.trim() || null })}
+            onEndEditing={(e) =>
+              updateChallenge(challenge.id, {
+                reminderMessage: e.nativeEvent.text.trim() || null,
+              })
+            }
             accessibilityLabel="Reminder message"
-            style={{ color: c.text, fontSize: 16, borderTopWidth: 1, borderTopColor: c.border, paddingTop: 12 }}
+            style={{
+              color: c.text,
+              fontSize: 16,
+              borderTopWidth: 1,
+              borderTopColor: c.border,
+              paddingTop: 12,
+            }}
           />
         ) : (
           <Pressable
             accessibilityRole="button"
-            onPress={() => router.push({ pathname: '/paywall', params: { reason: 'reminder' } })}
-            style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: c.border, paddingTop: 12 }}>
+            onPress={() =>
+              router.push({
+                pathname: "/paywall",
+                params: { reason: "reminder" },
+              })
+            }
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              justifyContent: "space-between",
+              borderTopWidth: 1,
+              borderTopColor: c.border,
+              paddingTop: 12,
+            }}
+          >
             <Muted>Write your own reminder</Muted>
             <Tag>PRO</Tag>
           </Pressable>
@@ -247,13 +418,23 @@ export default function ChallengeDetail() {
         <Button
           icon="square.and.arrow.up"
           title="Share the group card"
-          onPress={() => router.push({ pathname: '/share', params: { id: challenge.id, kind: 'group' } })}
+          onPress={() =>
+            router.push({
+              pathname: "/share",
+              params: { id: challenge.id, kind: "group" },
+            })
+          }
         />
       ) : v.chain > 0 ? (
         <Button
           icon="square.and.arrow.up"
           title="Share your chain"
-          onPress={() => router.push({ pathname: '/share', params: { id: challenge.id, kind: 'chain' } })}
+          onPress={() =>
+            router.push({
+              pathname: "/share",
+              params: { id: challenge.id, kind: "chain" },
+            })
+          }
         />
       ) : null}
 
@@ -265,26 +446,43 @@ export default function ChallengeDetail() {
             title="Invite someone"
             onPress={() => {
               // Free groups hold up to 3 people (brief, section 6).
-              if (!isPro && challenge.remote!.members.length >= config.free.maxGroupMembers) {
-                router.push({ pathname: '/paywall', params: { reason: 'members' } });
+              if (
+                !isPro &&
+                challenge.remote!.members.filter((x) => x.leftOn == null)
+                  .length >= config.free.maxGroupMembers
+              ) {
+                router.push({
+                  pathname: "/paywall",
+                  params: { reason: "members" },
+                });
                 return;
               }
-              Share.share({ message: inviteMessage(challenge) }).catch(() => {});
+              Share.share({ message: inviteMessage(challenge) }).catch(
+                () => {},
+              );
             }}
           />
-          <Muted style={{ textAlign: 'center', fontSize: 13 }}>Invite code {challenge.remote.inviteCode}</Muted>
+          <Muted style={{ textAlign: "center", fontSize: 13 }}>
+            Invite code {challenge.remote.inviteCode}
+          </Muted>
         </>
       ) : (
         <Button
           kind="secondary"
           icon="person.badge.plus"
           title="Invite friends"
-          onPress={() => router.push('/account')}
+          onPress={() => router.push("/account")}
           accessibilityHint="Sign in to turn this into a group challenge"
         />
       )}
-      {challenge.lengthDays == null && !challenge.remote && <Button kind="ghost" title="End challenge" onPress={confirmEnd} />}
-      <Button kind="ghost" title={challenge.remote && !isOwner ? 'Leave group' : 'Delete challenge'} onPress={confirmDelete} />
+      {challenge.lengthDays == null && !challenge.remote && (
+        <Button kind="ghost" title="End challenge" onPress={confirmEnd} />
+      )}
+      <Button
+        kind="ghost"
+        title={challenge.remote ? "Leave group" : "Delete challenge"}
+        onPress={confirmDelete}
+      />
     </Screen>
   );
 }
@@ -292,7 +490,7 @@ export default function ChallengeDetail() {
 function Stat({ label, value }: { label: string; value: string }) {
   const c = useColors();
   return (
-    <View style={{ alignItems: 'center', flex: 1 }}>
+    <View style={{ alignItems: "center", flex: 1 }}>
       <Num style={{ fontSize: 26, color: c.primary }}>{value}</Num>
       <Muted style={{ fontSize: 13 }}>{label}</Muted>
     </View>
@@ -301,8 +499,18 @@ function Stat({ label, value }: { label: string; value: string }) {
 
 function DayDot({ state, label }: { state: string; label: string }) {
   const c = useColors();
-  const bg = state === 'clean' ? c.primary : state === 'slipped' ? c.amber : state === 'frozen' ? c.freeze : state === 'paused' ? c.track : 'transparent';
-  const border = state === 'missed' ? c.borderStrong : state === 'pending' ? c.accent : bg;
+  const bg =
+    state === "clean"
+      ? c.primary
+      : state === "slipped"
+        ? c.amber
+        : state === "frozen"
+          ? c.freeze
+          : state === "paused"
+            ? c.track
+            : "transparent";
+  const border =
+    state === "missed" ? c.borderStrong : state === "pending" ? c.accent : bg;
   return (
     <View
       accessibilityLabel={`${label}: ${state}`}
@@ -313,7 +521,7 @@ function DayDot({ state, label }: { state: string; label: string }) {
         backgroundColor: bg,
         borderWidth: 2,
         borderColor: border,
-        borderStyle: state === 'pending' ? 'dashed' : 'solid',
+        borderStyle: state === "pending" ? "dashed" : "solid",
       }}
     />
   );
@@ -322,16 +530,31 @@ function DayDot({ state, label }: { state: string; label: string }) {
 function Legend({ color, label }: { color: string; label: string }) {
   return (
     <Row style={{ gap: 6 }}>
-      <View style={{ width: 10, height: 10, borderRadius: 3, backgroundColor: color }} />
+      <View
+        style={{
+          width: 10,
+          height: 10,
+          borderRadius: 3,
+          backgroundColor: color,
+        }}
+      />
       <Muted style={{ fontSize: 13 }}>{label}</Muted>
     </Row>
   );
 }
 
 /** Pro: pause a solo challenge for up to 7 days (brief, section 5b). */
-function PauseCard({ challengeId, isPro }: { challengeId: string; isPro: boolean }) {
+function PauseCard({
+  challengeId,
+  isPro,
+}: {
+  challengeId: string;
+  isPro: boolean;
+}) {
   const c = useColors();
-  const challenge = useAppState((s) => s.challenges.find((x) => x.id === challengeId));
+  const challenge = useAppState((s) =>
+    s.challenges.find((x) => x.id === challengeId),
+  );
   const [days, setDays] = useState(3);
   if (!challenge) return null;
   const pause = currentPause(challenge);
@@ -340,12 +563,18 @@ function PauseCard({ challengeId, isPro }: { challengeId: string; isPro: boolean
       <Card style={{ gap: 10 }}>
         <Row>
           <SymbolView name="pause.circle" tintColor={c.primary} size={22} />
-          <Body style={{ flex: 1, fontWeight: '600' }}>
+          <Body style={{ flex: 1, fontWeight: "600" }}>
             Paused {shortLabel(pause.from)} to {shortLabel(pause.to)}
           </Body>
         </Row>
-        <Muted>Paused days don&apos;t count and don&apos;t break your chain.</Muted>
-        <Button kind="secondary" title="Resume now" onPress={() => endPause(challengeId)} />
+        <Muted>
+          Paused days don&apos;t count and don&apos;t break your chain.
+        </Muted>
+        <Button
+          kind="secondary"
+          title="Resume now"
+          onPress={() => endPause(challengeId)}
+        />
       </Card>
     );
   }
@@ -353,24 +582,44 @@ function PauseCard({ challengeId, isPro }: { challengeId: string; isPro: boolean
     <Card style={{ gap: 10 }}>
       <Row>
         <SymbolView name="pause.circle" tintColor={c.primary} size={22} />
-        <Body style={{ flex: 1, fontWeight: '600' }}>Need a break?</Body>
+        <Body style={{ flex: 1, fontWeight: "600" }}>Need a break?</Body>
         {!isPro && <Tag>PRO</Tag>}
       </Row>
-      <Muted>Pause for up to {MAX_PAUSE_DAYS} days, for travel or illness. Your chain waits for you.</Muted>
+      <Muted>
+        Pause for up to {MAX_PAUSE_DAYS} days, for travel or illness. Your chain
+        waits for you.
+      </Muted>
       {isPro && (
-        <Row style={{ justifyContent: 'space-between' }}>
-          <Button kind="secondary" title="−" onPress={() => setDays((d) => Math.max(1, d - 1))} style={{ width: 52 }} accessibilityHint="One day fewer" />
+        <Row style={{ justifyContent: "space-between" }}>
+          <Button
+            kind="secondary"
+            title="−"
+            onPress={() => setDays((d) => Math.max(1, d - 1))}
+            style={{ width: 52 }}
+            accessibilityHint="One day fewer"
+          />
           <Num style={{ fontSize: 22 }}>
-            {days} {days === 1 ? 'day' : 'days'}
+            {days} {days === 1 ? "day" : "days"}
           </Num>
-          <Button kind="secondary" title="+" onPress={() => setDays((d) => Math.min(MAX_PAUSE_DAYS, d + 1))} style={{ width: 52 }} accessibilityHint="One day more" />
+          <Button
+            kind="secondary"
+            title="+"
+            onPress={() => setDays((d) => Math.min(MAX_PAUSE_DAYS, d + 1))}
+            style={{ width: 52 }}
+            accessibilityHint="One day more"
+          />
         </Row>
       )}
       <Button
         kind="secondary"
-        title={isPro ? `Pause for ${days} ${days === 1 ? 'day' : 'days'}` : 'Pause with Pro'}
+        title={
+          isPro
+            ? `Pause for ${days} ${days === 1 ? "day" : "days"}`
+            : "Pause with Pro"
+        }
         onPress={() => {
-          if (!isPro) router.push({ pathname: '/paywall', params: { reason: 'pause' } });
+          if (!isPro)
+            router.push({ pathname: "/paywall", params: { reason: "pause" } });
           else startPause(challengeId, days);
         }}
       />
