@@ -15,16 +15,15 @@ as $$
 $$;
 
 -- Members can change only their reminder; leaving and removing go through RPCs.
-drop policy "leave" on public.challenge_members;
-drop policy "update own membership" on public.challenge_members;
-create policy "update own reminder" on public.challenge_members for update to authenticated
+-- (Altered rather than dropped: the old "leave" delete rule now allows nothing.)
+alter policy "leave" on public.challenge_members using (false);
+alter policy "update own membership" on public.challenge_members
   using (user_id = (select auth.uid()) and left_on is null) with check (user_id = (select auth.uid()));
 revoke update on public.challenge_members from authenticated;
 grant update (reminder_time) on public.challenge_members to authenticated;
 
 -- Cheers only to current members.
-drop policy "send cheer" on public.cheers;
-create policy "send cheer" on public.cheers for insert to authenticated
+alter policy "send cheer" on public.cheers
   with check (
     from_user_id = (select auth.uid())
     and private.is_member(challenge_id)
