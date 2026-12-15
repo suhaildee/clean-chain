@@ -17,6 +17,7 @@ import { useColors } from '@/theme';
 const HEADLINES: Record<string, string> = {
   onboarding: 'Go further with Pro',
   challenges: 'Run more than one challenge',
+  groups: 'Join more than one group',
   custom: 'Give up anything you choose',
   freeze: 'Protect your chain',
   stats: 'See your whole story',
@@ -25,8 +26,8 @@ const HEADLINES: Record<string, string> = {
 };
 
 const FEATURES: { icon: SFSymbol; text: string }[] = [
-  { icon: 'infinity', text: 'Unlimited challenges' },
-  { icon: 'person.3', text: `Groups of up to ${config.pro.maxGroupMembers} people` },
+  { icon: 'infinity', text: 'As many groups and challenges as you like' },
+  { icon: 'person.3', text: `Up to ${config.pro.maxGroupMembers} people in each group` },
   { icon: 'pencil', text: 'Custom habits' },
   { icon: 'snowflake', text: 'Chain freezes, one every 30 days' },
   { icon: 'chart.bar', text: 'Stats: longest chain, clean days, money kept' },

@@ -133,7 +133,7 @@ push_tokens       user_id, token, updated_at
 - Clean and calm, with lots of white space, rounded cards and big tap targets.
 - The chain is the main visual: simple rounded links in a row that wrap onto new lines.
 
-**Colours:**
+**Colours:** (superseded by Graphite and lime, see section 12)
 
 | Use | Name | Hex |
 |---|---|---|
@@ -202,13 +202,13 @@ Sharing needs `react-native-view-shot` (to render the card as an image) and `exp
 Prices are set below the competition on purpose. For reference: I Am Sober Plus is $39.99 a year, QUITTR is $9.99 a month, WeQuit is $6.99 a month or $25.99 a year, and streakmate is $3.99 a month or $29.99 a year.
 
 **Free:**
-- 1 active challenge
-- Groups of up to 3 people, including you
+- 1 group (or solo challenge) at a time, including a group you join through an invite
+- Up to 3 people in that group, including you
 - Personal chain and the basic group chain
 
 **Clean Chain Pro:**
-- Unlimited challenges
-- Groups of up to 20 people
+- Multiple groups and challenges at the same time
+- Up to 20 people in each group
 - Custom habits
 - Chain freezes
 - Stats (longest chain, total clean days, money saved)
@@ -225,7 +225,7 @@ Prices are set below the competition on purpose. For reference: I Am Sober Plus 
 
 **When the paywall shows:**
 - At the end of onboarding, with a soft "Skip for now" option and the yearly plan highlighted
-- When a free user tries to start a second challenge
+- When a free user tries to start a second challenge, or join a second group
 - When a free user tries to add a 4th member to a group
 - When a free user taps a Pro feature
 
@@ -328,6 +328,7 @@ At the end of each week, give me a short summary of what's done, what's left and
 
 ### Settled
 - **Design direction:** Option A, Daylight (light, calm, card-based), from the screen renders
+- **Colour scheme (Dec 2026):** Graphite and lime replaces the teal and mint palette below. Primary (buttons, completed links) near-black graphite `#18181B`; accent (today's link, highlights) lime `#84CC16`; light tint `#F7FEE7`; light chain links on dark cards `#D9F99D`. Background, cards, text, slate and warm amber for slips stay the same. Use graphite, never lime, for text on white, since lime is too light to read.
 - **Custom challenge length:** 2 to 365 days or an end date, available on Free
 - **Name:** Clean Chain
 - **Colours, font and logo idea:** section 5

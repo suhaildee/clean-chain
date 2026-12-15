@@ -27,6 +27,7 @@ export const config = {
   revenueCat: {
     entitlement: 'pro',
   },
+  /** Brief, section 6: free is one active challenge (solo or group, joined ones too) of up to 3 people. */
   free: {
     maxActiveChallenges: 1,
     maxGroupMembers: 3,

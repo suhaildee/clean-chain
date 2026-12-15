@@ -9,11 +9,12 @@ import { SignIn } from '@/components/SignIn';
 import { Chain } from '@/components/Chain';
 import { SafetyNoticeBody } from '@/components/SafetyNotice';
 import { Body, Button, Card, Muted, Screen, Title } from '@/components/ui';
+import { config } from '@/config';
 import { shortLabel } from '@/lib/dates';
 import { InvitePreview, joinByCode, previewInvite, supabaseConfigured } from '@/lib/groups';
 import { habitTitle } from '@/lib/habits';
 import { askForNotifications } from '@/lib/reminders';
-import { getState, markOnboarded, updateSettings, useAppState } from '@/store/store';
+import { activeChallenges, getState, markOnboarded, updateSettings, useAppState } from '@/store/store';
 import { useColors } from '@/theme';
 
 export default function Join() {
@@ -33,6 +34,13 @@ export default function Join() {
   }, [userId, code]);
 
   const join = async () => {
+    // Free: one active challenge at a time, including groups you join (brief, section 6).
+    const s = getState();
+    const already = s.challenges.some((x) => x.id === preview?.challengeId);
+    if (!s.settings.isPro && !already && activeChallenges(s).length >= config.free.maxActiveChallenges) {
+      router.push({ pathname: '/paywall', params: { reason: 'groups' } });
+      return;
+    }
     setBusy(true);
     try {
       const id = await joinByCode(code);
