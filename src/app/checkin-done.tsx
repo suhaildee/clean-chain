@@ -38,7 +38,7 @@ export default function CheckinDone() {
             width: 280,
             height: 280,
             borderRadius: 140,
-            backgroundColor: c.tint,
+            backgroundColor: c.halo,
             alignItems: 'center',
             justifyContent: 'center',
           }}>
@@ -50,6 +50,7 @@ export default function CheckinDone() {
               borderRadius: 42,
               borderWidth: 18,
               borderColor: c.accent,
+              boxShadow: `0 0 0 14px ${c.glow}`,
               opacity: ring,
               transform: [{ scale: ring.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] }) }, { rotate: '-12deg' }],
             }}

@@ -1,7 +1,15 @@
 import { View } from 'react-native';
 
-/** Two rounded links joined together, teal and mint (brief, section 5). */
-export function Logo({ size = 96 }: { size?: number }) {
+import { useColors } from '@/theme';
+
+/**
+ * Two rounded links joined together: graphite and lime (lime and pale lime in
+ * dark mode). `onLight` keeps the light colours, for share cards.
+ */
+export function Logo({ size = 96, onLight = false }: { size?: number; onLight?: boolean }) {
+  const c = useColors();
+  const first = onLight ? '#18181B' : c.primary;
+  const second = onLight ? '#84CC16' : c.accent;
   const w = size * 0.62;
   const h = size * 0.4;
   const b = size * 0.11;
@@ -19,7 +27,7 @@ export function Logo({ size = 96 }: { size?: number }) {
           height: h,
           borderRadius: h / 2,
           borderWidth: b,
-          borderColor: '#0F766E',
+          borderColor: first,
           transform: [{ rotate: '-18deg' }],
         }}
       />
@@ -32,7 +40,7 @@ export function Logo({ size = 96 }: { size?: number }) {
           height: h,
           borderRadius: h / 2,
           borderWidth: b,
-          borderColor: '#34D399',
+          borderColor: second,
           transform: [{ rotate: '-18deg' }],
         }}
       />

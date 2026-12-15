@@ -38,7 +38,7 @@ export function ShareCard({ content, format, ref }: { content: CardContent; form
   const square = format === 'square';
   const fg = light ? '#111827' : '#FFFFFF';
   const sub = light ? '#4B5563' : 'rgba(255,255,255,0.85)';
-  const linkColor = light ? '#0F766E' : '#A7F3D0';
+  const linkColor = light ? '#18181B' : '#D9F99D';
   const pad = square ? 30 : 36;
 
   return (
@@ -48,14 +48,14 @@ export function ShareCard({ content, format, ref }: { content: CardContent; form
       style={{
         width: CARD_WIDTH,
         height: cardHeight(format),
-        backgroundColor: light ? '#FAFAF7' : '#0F766E',
+        backgroundColor: light ? '#FAFAF7' : '#18181B',
         padding: pad,
         justifyContent: 'space-between',
         overflow: 'hidden',
       }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <View style={{ backgroundColor: light ? 'transparent' : '#FFFFFF', borderRadius: 12, padding: light ? 0 : 6 }}>
-          <Logo size={square ? 34 : 40} />
+          <Logo size={square ? 34 : 40} onLight />
         </View>
         <Text style={{ color: fg, fontSize: 15, fontWeight: '700', letterSpacing: 1 }}>CLEAN CHAIN</Text>
       </View>
