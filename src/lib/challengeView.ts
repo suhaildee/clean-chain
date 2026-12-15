@@ -9,6 +9,7 @@ import {
   longestChain,
   moneySaved,
   resolveDays,
+  resolveGroupDays,
   totalCleanDays,
 } from './chain';
 import { addDays, localDate, LocalDate } from './dates';
@@ -26,6 +27,8 @@ export interface ChallengeView {
   cleanDays: number;
   money: number;
   dayNo: number;
+  /** The challenge's full length (the group's, for groups). */
+  total: number | null;
   left: number | null;
   /** Dates still waiting for an answer, oldest first (yesterday before today). */
   toAnswer: LocalDate[];
@@ -34,6 +37,71 @@ export interface ChallengeView {
   freezable: LocalDate | null;
   /** 0 to 1 through the challenge (0 when open-ended). */
   progress: number;
+  group: GroupView | null;
+}
+
+export interface MemberView {
+  userId: string;
+  name: string;
+  emoji: string;
+  isMe: boolean;
+  chain: number;
+  /** Checked in for their own "today". */
+  checkedInToday: boolean;
+  /** Their chain restarted on their latest answered day. */
+  restarted: boolean;
+}
+
+export interface GroupView {
+  chain: number;
+  members: MemberView[];
+  /** Other members who've checked in today, for "Sara checked in. Your turn." */
+  othersDone: MemberView[];
+}
+
+function viewGroup(c: Challenge, now: Date): GroupView | null {
+  const r = c.remote;
+  if (!r) return null;
+  const members = r.members.map((m) => ({
+    m,
+    checkins: r.groupCheckins
+      .filter((x) => x.userId === m.userId)
+      .map((x) => ({ date: x.date, status: x.status === 'clean' ? ('clean' as const) : ('slipped' as const) })),
+    freezes: r.groupFreezes.filter((f) => f.userId === m.userId).map((f) => f.date),
+  }));
+  const lengthDays = r.lengthDays;
+  const chain = currentChain(
+    resolveGroupDays({
+      startDate: r.challengeStart,
+      lengthDays,
+      now,
+      members: members.map((x) => ({ joinedOn: x.m.joinedOn, timeZone: x.m.timeZone, checkins: x.checkins, freezes: x.freezes })),
+    }),
+  );
+  const views: MemberView[] = members.map(({ m, checkins, freezes }) => {
+    const start = m.joinedOn > r.challengeStart ? m.joinedOn : r.challengeStart;
+    const days = resolveDays({
+      startDate: start,
+      lengthDays: lengthDays == null ? null : lengthDays - Math.max(0, dayNumber(r.challengeStart, start) - 1),
+      checkins,
+      freezes,
+      timeZone: m.timeZone,
+      now,
+    });
+    const answered = days.filter((d) => d.state !== 'pending');
+    const last = answered[answered.length - 1];
+    return {
+      userId: m.userId,
+      name: m.name,
+      emoji: m.emoji,
+      isMe: m.isMe,
+      chain: currentChain(days),
+      checkedInToday: checkins.some((x) => x.date === localDate(now, m.timeZone)),
+      restarted: last?.state === 'slipped' || last?.state === 'missed',
+    };
+  });
+  views.sort((a, b) => Number(b.isMe) - Number(a.isMe));
+  return { chain, members: views, othersDone: views.filter((v) => !v.isMe && v.checkedInToday) };
 }
 
 export function viewChallenge(c: Challenge, now: Date): ChallengeView {
@@ -44,7 +112,9 @@ export function viewChallenge(c: Challenge, now: Date): ChallengeView {
     .filter((d) => !answered.has(d))
     .sort();
   const yesterday = addDays(today, -1);
-  const dayNo = Math.max(1, dayNumber(c.startDate, today));
+  const start = c.remote?.challengeStart ?? c.startDate;
+  const total = c.remote ? c.remote.lengthDays : c.lengthDays;
+  const dayNo = Math.max(1, dayNumber(start, today));
   return {
     c,
     title: habitTitle(c.habit, c.customLabel),
@@ -54,11 +124,13 @@ export function viewChallenge(c: Challenge, now: Date): ChallengeView {
     longest: longestChain(days),
     cleanDays: totalCleanDays(days),
     money: c.moneyOn ? moneySaved(days, c.dailyCost) : 0,
-    dayNo: c.lengthDays ? Math.min(dayNo, c.lengthDays) : dayNo,
-    left: daysLeft(c.startDate, c.lengthDays, today),
+    dayNo: total ? Math.min(dayNo, total) : dayNo,
+    total,
+    left: daysLeft(start, total, today),
     toAnswer,
     todayAnswered: answered.has(today),
     freezable: canFreeze(days, c.freezes, yesterday) ? yesterday : null,
-    progress: c.lengthDays ? Math.min(1, dayNo / c.lengthDays) : 0,
+    progress: total ? Math.min(1, dayNo / total) : 0,
+    group: viewGroup(c, now),
   };
 }

@@ -1,8 +1,11 @@
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import * as Notifications from 'expo-notifications';
+import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
-import { useColorScheme } from 'react-native';
+import { AppState, useColorScheme } from 'react-native';
 
+import { restoreSession, syncGroups } from '@/lib/groups';
+import { registerForPush } from '@/lib/push';
 import { rescheduleReminders } from '@/lib/reminders';
 import { subscribe } from '@/store/store';
 
@@ -30,9 +33,27 @@ export default function RootLayout() {
       clearTimeout(t);
       t = setTimeout(() => rescheduleReminders().catch(() => {}), 500);
     });
+    // Accounts and group challenges: restore on launch, refresh when the app comes back.
+    restoreSession()
+      .then(() => registerForPush())
+      .catch(() => {});
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') syncGroups().catch(() => {});
+    });
+    // Tapping a push ("Sara joined your challenge") opens that challenge.
+    const tap = Notifications.addNotificationResponseReceivedListener((response) => {
+      const url = response.notification.request.content.data?.url;
+      if (typeof url === 'string' && url.startsWith('/challenge/')) {
+        syncGroups()
+          .catch(() => {})
+          .finally(() => router.push({ pathname: '/challenge/[id]', params: { id: url.split('/')[2] } }));
+      }
+    });
     return () => {
       unsub();
       clearTimeout(t);
+      sub.remove();
+      tap.remove();
     };
   }, []);
 
@@ -48,6 +69,9 @@ export default function RootLayout() {
         <Stack.Screen name="slip" options={{ presentation: 'fullScreenModal' }} />
         <Stack.Screen name="paywall" options={{ presentation: 'modal' }} />
         <Stack.Screen name="safety" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="account" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="join/[code]" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="join/index" options={{ presentation: 'modal' }} />
       </Stack>
     </ThemeProvider>
   );

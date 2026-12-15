@@ -6,26 +6,34 @@ import { Alert, Pressable, Switch, Text, TextInput, View } from 'react-native';
 
 import { Card, Muted, Screen, Title } from '@/components/ui';
 import { config } from '@/config';
-import { deleteAllData, setDisplayName, updateSettings, useAppState } from '@/store/store';
+import { deleteAccount, updateProfile } from '@/lib/groups';
+import { setDisplayName, updateSettings, useAppState } from '@/store/store';
 import { useColors } from '@/theme';
 
 export default function Settings() {
   const c = useColors();
   const settings = useAppState((s) => s.settings);
   const name = useAppState((s) => s.displayName);
+  const userId = useAppState((s) => s.userId);
 
   const confirmDelete = () =>
     Alert.alert(
-      'Delete all your data?',
-      'This removes every challenge, chain and check-in from this phone. It cannot be undone.',
+      userId ? 'Delete your account?' : 'Delete all your data?',
+      userId
+        ? 'This deletes your account and every challenge, chain and check-in, on this phone and on our server. Group challenges you started are removed for everyone. It cannot be undone.'
+        : 'This removes every challenge, chain and check-in from this phone. It cannot be undone.',
       [
         { text: 'Cancel', style: 'cancel' },
         {
           text: 'Delete everything',
           style: 'destructive',
-          onPress: () => {
-            deleteAllData();
-            router.replace('/onboarding');
+          onPress: async () => {
+            try {
+              await deleteAccount();
+              router.replace('/onboarding');
+            } catch (e) {
+              Alert.alert('Couldn’t delete your account', (e as Error).message);
+            }
           },
         },
       ],
@@ -39,7 +47,10 @@ export default function Settings() {
         <Item icon="person.crop.circle" label="Your name">
           <TextInput
             defaultValue={name ?? ''}
-            onEndEditing={(e) => setDisplayName(e.nativeEvent.text)}
+            onEndEditing={(e) => {
+              setDisplayName(e.nativeEvent.text);
+              updateProfile({ display_name: e.nativeEvent.text.trim().slice(0, 30) }).catch(() => {});
+            }}
             placeholder="Optional"
             placeholderTextColor={c.muted}
             maxLength={30}
@@ -47,6 +58,14 @@ export default function Settings() {
             style={{ fontSize: 16, color: c.text, textAlign: 'right', minWidth: 120, paddingVertical: 8 }}
           />
         </Item>
+      </Section>
+
+      <Section title="Account">
+        <Item
+          icon={userId ? 'person.crop.circle.badge.checkmark' : 'person.3'}
+          label={userId ? 'Signed in' : 'Sign in for group challenges'}
+          onPress={() => router.push('/account')}
+        />
       </Section>
 
       <Section title="Reminders">
@@ -65,7 +84,10 @@ export default function Settings() {
         <Item icon="eye.slash" label="Show slips to my group">
           <Switch
             value={settings.showSlipsToGroup}
-            onValueChange={(v) => updateSettings({ showSlipsToGroup: v })}
+            onValueChange={(v) => {
+              updateSettings({ showSlipsToGroup: v });
+              updateProfile({ show_slips_to_group: v }).catch(() => {});
+            }}
             trackColor={{ true: c.primary }}
             accessibilityLabel="Show slips to my group"
           />
@@ -87,8 +109,10 @@ export default function Settings() {
       </Section>
 
       <Section title="Your data">
-        <Item icon="trash" label="Delete all my data" onPress={confirmDelete} tone="amber" />
-        <Muted style={{ fontSize: 13, paddingHorizontal: 4 }}>Everything is stored on this phone only.</Muted>
+        <Item icon="trash" label={userId ? 'Delete my account and data' : 'Delete all my data'} onPress={confirmDelete} tone="amber" />
+        <Muted style={{ fontSize: 13, paddingHorizontal: 4 }}>
+          {userId ? 'Solo chains are on this phone. Group challenges are in your account.' : 'Everything is stored on this phone only.'}
+        </Muted>
       </Section>
 
       {__DEV__ && (

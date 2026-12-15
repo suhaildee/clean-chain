@@ -6,7 +6,7 @@ import { Pressable, Text, View } from 'react-native';
 import { Chain } from '@/components/Chain';
 import { CheckinCard } from '@/components/CheckinCard';
 import { Body, Button, Card, Heading, Muted, Num, ProgressBar, Row, Screen, Tag, Title } from '@/components/ui';
-import { viewChallenge } from '@/lib/challengeView';
+import { ChallengeView, viewChallenge } from '@/lib/challengeView';
 import { longLabel } from '@/lib/dates';
 import { startNewChallenge } from '@/lib/navigation';
 import { formatMoney } from '@/lib/money';
@@ -54,6 +54,18 @@ export default function Home() {
       ) : (
         <>
           <CheckinCard v={main} now={now} />
+
+          {main.group && main.group.members.length > 1 && (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => router.push({ pathname: '/challenge/[id]', params: { id: main.c.id } })}>
+              <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                <Avatars names={main.group.members.map((m) => m.emoji)} />
+                <Body style={{ flex: 1, fontSize: 15 }}>{groupLine(main)}</Body>
+                <Num style={{ color: c.primary, fontSize: 15 }}>{main.group.chain}d group</Num>
+              </Card>
+            </Pressable>
+          )}
 
           <Card>
             <Row style={{ justifyContent: 'space-between', alignItems: 'baseline' }}>
@@ -116,11 +128,11 @@ export default function Home() {
                 <View style={{ flex: 1 }}>
                   <Body style={{ fontWeight: '600', fontSize: 15 }}>{v.title}</Body>
                   <Muted style={{ fontSize: 13 }}>
-                    Just you · Day {v.dayNo}
-                    {v.c.lengthDays ? ` of ${v.c.lengthDays}` : ''}
+                    {withWhom(v)} · Day {v.dayNo}
+                    {v.total ? ` of ${v.total}` : ''}
                   </Muted>
                 </View>
-                {v.c.lengthDays ? (
+                {v.total ? (
                   <View style={{ width: 60 }}>
                     <ProgressBar value={v.progress} />
                   </View>
@@ -133,6 +145,50 @@ export default function Home() {
           ))}
         </>
       )}
+
+      <Pressable accessibilityRole="button" onPress={() => router.push('/join')} style={{ alignSelf: 'center', padding: 8 }}>
+        <Text style={{ color: c.primary, fontSize: 15, fontWeight: '600' }}>Have an invite code?</Text>
+      </Pressable>
     </Screen>
+  );
+}
+
+function withWhom(v: ChallengeView): string {
+  const others = v.group?.members.filter((m) => !m.isMe) ?? [];
+  if (others.length === 0) return v.group ? 'Waiting for friends' : 'Just you';
+  const names = others.map((m) => m.name);
+  return names.length <= 2 ? `With ${names.join(' and ')}` : `With ${names[0]} and ${names.length - 1} others`;
+}
+
+function groupLine(v: ChallengeView): string {
+  const g = v.group!;
+  const done = g.othersDone.map((m) => m.name);
+  if (done.length === 0) return v.todayAnswered ? 'You checked in first. Waiting on the rest.' : 'Nobody has checked in yet.';
+  const who = done.length === 1 ? done[0] : done.length === 2 ? `${done[0]} and ${done[1]}` : `${done.length} friends`;
+  return v.todayAnswered ? `${who} checked in too.` : `${who} checked in. Your turn.`;
+}
+
+function Avatars({ names }: { names: string[] }) {
+  const c = useColors();
+  return (
+    <View style={{ flexDirection: 'row' }}>
+      {names.slice(0, 4).map((e, i) => (
+        <View
+          key={i}
+          style={{
+            width: 32,
+            height: 32,
+            borderRadius: 16,
+            backgroundColor: c.tint,
+            borderWidth: 2,
+            borderColor: c.card,
+            marginLeft: i === 0 ? 0 : -8,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}>
+          <Text style={{ fontSize: 15 }}>{e}</Text>
+        </View>
+      ))}
+    </View>
   );
 }

@@ -14,7 +14,7 @@ export function CheckinCard({ v, now }: { v: ChallengeView; now: Date }) {
   const c = useColors();
   const date = v.toAnswer[0];
   const late = date && date !== v.today;
-  const total = v.c.lengthDays ? ` of ${v.c.lengthDays}` : '';
+  const total = v.total ? ` of ${v.total}` : '';
 
   const answer = (status: 'clean' | 'slipped') => {
     const chainBefore = v.chain;

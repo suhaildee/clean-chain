@@ -1,16 +1,19 @@
 import { DatePicker, Host } from '@expo/ui/swift-ui';
 import { datePickerStyle, tint } from '@expo/ui/swift-ui/modifiers';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { Alert, Text, View } from 'react-native';
+import { Alert, Share, Text, View } from 'react-native';
 
 import { Chain } from '@/components/Chain';
 import { Body, Button, Card, Muted, Num, ProgressBar, Row, Screen, Title } from '@/components/ui';
 import { endDate } from '@/lib/chain';
 import { viewChallenge } from '@/lib/challengeView';
 import { shortLabel } from '@/lib/dates';
+import { config } from '@/config';
+import { inviteMessage, leaveGroup, updateGroupReminder } from '@/lib/groups';
 import { formatMoney } from '@/lib/money';
 import { useNow } from '@/lib/useNow';
 import { deleteChallenge, endChallenge, updateChallenge, useAppState } from '@/store/store';
+import { SymbolView } from 'expo-symbols';
 import { rounded, useColors } from '@/theme';
 
 export default function ChallengeDetail() {
@@ -18,6 +21,8 @@ export default function ChallengeDetail() {
   const now = useNow();
   const { id } = useLocalSearchParams<{ id: string }>();
   const challenge = useAppState((s) => s.challenges.find((x) => x.id === id));
+  const userId = useAppState((s) => s.userId);
+  const isPro = useAppState((s) => s.settings.isPro);
   if (!challenge) return null;
   const v = viewChallenge(challenge, now);
   const end = endDate(challenge.startDate, challenge.lengthDays);
@@ -25,18 +30,32 @@ export default function ChallengeDetail() {
   reminder.setHours(challenge.reminder.hour, challenge.reminder.minute, 0, 0);
   const recent = v.days.slice(-14);
 
+  const isOwner = !!challenge.remote && challenge.remote.ownerId === userId;
   const confirmDelete = () =>
-    Alert.alert('Delete this challenge?', 'Its chain and check-ins will be removed from this phone.', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Delete',
-        style: 'destructive',
-        onPress: () => {
-          router.back();
-          deleteChallenge(challenge.id);
+    Alert.alert(
+      challenge.remote ? (isOwner ? 'Delete this group challenge?' : 'Leave this group?') : 'Delete this challenge?',
+      challenge.remote
+        ? isOwner
+          ? 'It will be removed for everyone in the group, with all check-ins.'
+          : 'Your check-ins in this challenge will be removed.'
+        : 'Its chain and check-ins will be removed from this phone.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: challenge.remote && !isOwner ? 'Leave' : 'Delete',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              if (challenge.remote) await leaveGroup(challenge.id);
+              else deleteChallenge(challenge.id);
+              router.back();
+            } catch (e) {
+              Alert.alert('That didn’t work', (e as Error).message);
+            }
+          },
         },
-      },
-    ]);
+      ],
+    );
 
   const confirmEnd = () =>
     Alert.alert('End this challenge?', `You'll keep your ${v.cleanDays} clean days in your stats.`, [
@@ -55,20 +74,34 @@ export default function ChallengeDetail() {
       <Stack.Screen options={{ title: '' }} />
       <Title style={{ fontSize: 28 }}>{v.title}</Title>
 
-      <Card style={{ backgroundColor: c.primary, gap: 10 }}>
-        <Text style={{ color: '#fff', opacity: 0.85, fontSize: 13, fontWeight: '700', letterSpacing: 0.5 }}>YOUR CHAIN</Text>
-        <Text style={{ color: '#fff' }}>
-          <Text style={{ fontFamily: rounded, fontSize: 52, fontWeight: '900' }}>{v.chain}</Text>
-          <Text style={{ fontSize: 18, fontWeight: '600' }}> {v.chain === 1 ? 'day' : 'days'} in a row</Text>
-        </Text>
-        <Chain links={v.chain} color={c.linkOnPrimary} />
-      </Card>
+      {v.group ? (
+        <Card style={{ backgroundColor: c.primary, gap: 10 }}>
+          <Text style={{ color: '#fff', opacity: 0.85, fontSize: 13, fontWeight: '700', letterSpacing: 0.5 }}>GROUP CHAIN</Text>
+          <Text style={{ color: '#fff' }}>
+            <Text style={{ fontFamily: rounded, fontSize: 52, fontWeight: '900' }}>{v.group.chain}</Text>
+            <Text style={{ fontSize: 18, fontWeight: '600' }}>
+              {' '}
+              {v.group.chain === 1 ? 'day' : 'days'}, {v.group.members.length === 2 ? 'both of you' : v.group.members.length > 2 ? `all ${v.group.members.length} of you` : 'so far'}
+            </Text>
+          </Text>
+          <Chain links={v.group.chain} color={c.linkOnPrimary} />
+        </Card>
+      ) : (
+        <Card style={{ backgroundColor: c.primary, gap: 10 }}>
+          <Text style={{ color: '#fff', opacity: 0.85, fontSize: 13, fontWeight: '700', letterSpacing: 0.5 }}>YOUR CHAIN</Text>
+          <Text style={{ color: '#fff' }}>
+            <Text style={{ fontFamily: rounded, fontSize: 52, fontWeight: '900' }}>{v.chain}</Text>
+            <Text style={{ fontSize: 18, fontWeight: '600' }}> {v.chain === 1 ? 'day' : 'days'} in a row</Text>
+          </Text>
+          <Chain links={v.chain} color={c.linkOnPrimary} />
+        </Card>
+      )}
 
-      {challenge.lengthDays ? (
+      {v.total ? (
         <View style={{ gap: 8 }}>
           <Row style={{ justifyContent: 'space-between' }}>
             <Body style={{ fontWeight: '600', fontSize: 14 }}>
-              Day {v.dayNo} of {challenge.lengthDays}
+              Day {v.dayNo} of {v.total}
             </Body>
             {end && <Muted style={{ fontSize: 14 }}>Ends {shortLabel(end)}</Muted>}
           </Row>
@@ -76,6 +109,39 @@ export default function ChallengeDetail() {
         </View>
       ) : (
         <Muted>Open-ended · Day {v.dayNo} · started {shortLabel(challenge.startDate)}</Muted>
+      )}
+
+      {v.group && (
+        <Card style={{ gap: 14 }}>
+          {v.group.members.map((m) => (
+            <Row key={m.userId}>
+              <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: c.tint, alignItems: 'center', justifyContent: 'center' }}>
+                <Text style={{ fontSize: 20 }}>{m.emoji}</Text>
+              </View>
+              <View style={{ flex: 1 }}>
+                <Body style={{ fontWeight: '600' }}>{m.name}</Body>
+                <Muted style={{ fontSize: 14 }}>
+                  {m.chain} {m.chain === 1 ? 'link' : 'links'}
+                  {m.restarted && !m.isMe ? ' · chain restarted' : ''}
+                </Muted>
+              </View>
+              {m.checkedInToday ? (
+                <SymbolView name="checkmark.circle.fill" tintColor={c.primary} size={26} accessibilityLabel="Checked in today" />
+              ) : (
+                <Muted style={{ fontSize: 13, fontWeight: '600' }}>Not yet</Muted>
+              )}
+            </Row>
+          ))}
+        </Card>
+      )}
+
+      {v.group && (
+        <Card style={{ flexDirection: 'row', alignItems: 'center' }}>
+          <Body style={{ flex: 1, fontWeight: '600' }}>Your chain</Body>
+          <Num style={{ fontSize: 22, color: c.primary }}>
+            {v.chain} {v.chain === 1 ? 'link' : 'links'}
+          </Num>
+        </Card>
       )}
 
       <Card>
@@ -112,21 +178,45 @@ export default function ChallengeDetail() {
             <DatePicker
               selection={reminder}
               displayedComponents={['hourAndMinute']}
-              onDateChange={(d) => updateChallenge(challenge.id, { reminder: { hour: d.getHours(), minute: d.getMinutes() } })}
+              onDateChange={(d) => {
+                const reminder = { hour: d.getHours(), minute: d.getMinutes() };
+                updateChallenge(challenge.id, { reminder });
+                if (challenge.remote) updateGroupReminder(challenge.id, reminder).catch(() => {});
+              }}
               modifiers={[datePickerStyle('compact'), tint(c.primary)]}
             />
           </Host>
         </Row>
       </Card>
 
-      <Button
-        kind="secondary"
-        icon="person.badge.plus"
-        title="Invite friends"
-        onPress={() => Alert.alert('Coming soon', 'Group challenges arrive in the next build. Your chain will carry over.')}
-      />
-      {challenge.lengthDays == null && <Button kind="ghost" title="End challenge" onPress={confirmEnd} />}
-      <Button kind="ghost" title="Delete challenge" onPress={confirmDelete} />
+      {challenge.remote ? (
+        <>
+          <Button
+            kind="secondary"
+            icon="person.badge.plus"
+            title="Invite someone"
+            onPress={() => {
+              // Free groups hold up to 3 people (brief, section 6).
+              if (!isPro && challenge.remote!.members.length >= config.free.maxGroupMembers) {
+                router.push({ pathname: '/paywall', params: { reason: 'members' } });
+                return;
+              }
+              Share.share({ message: inviteMessage(challenge) }).catch(() => {});
+            }}
+          />
+          <Muted style={{ textAlign: 'center', fontSize: 13 }}>Invite code {challenge.remote.inviteCode}</Muted>
+        </>
+      ) : (
+        <Button
+          kind="secondary"
+          icon="person.badge.plus"
+          title="Invite friends"
+          onPress={() => router.push('/account')}
+          accessibilityHint="Sign in to turn this into a group challenge"
+        />
+      )}
+      {challenge.lengthDays == null && !challenge.remote && <Button kind="ghost" title="End challenge" onPress={confirmEnd} />}
+      <Button kind="ghost" title={challenge.remote && !isOwner ? 'Leave group' : 'Delete challenge'} onPress={confirmDelete} />
     </Screen>
   );
 }

@@ -7,7 +7,33 @@ export interface ReminderTime {
   minute: number;
 }
 
-/** A challenge kept on the phone (solo mode). Group challenges arrive in week 2. */
+export interface Member {
+  userId: string;
+  name: string;
+  emoji: string;
+  joinedOn: LocalDate;
+  timeZone: string;
+  isMe: boolean;
+}
+
+/** Extra data for a group challenge stored in Supabase. */
+export interface RemoteInfo {
+  inviteCode: string;
+  ownerId: string;
+  /** The group's start date. The Challenge's own startDate is when you joined. */
+  challengeStart: LocalDate;
+  /** The group's length. The Challenge's own lengthDays runs from when you joined. */
+  lengthDays: number | null;
+  members: Member[];
+  /** Everyone's check-ins. Other people's slips arrive as 'reset' unless they share them. */
+  groupCheckins: { userId: string; date: LocalDate; status: 'clean' | 'slipped' | 'reset' }[];
+  groupFreezes: { userId: string; date: LocalDate }[];
+}
+
+/**
+ * A challenge. Solo challenges live only on the phone; group challenges
+ * (remote set) are cached here from Supabase.
+ */
 export interface Challenge {
   id: string;
   habit: HabitId;
@@ -26,6 +52,7 @@ export interface Challenge {
   createdAt: string;
   /** Set when the user ends or deletes an open-ended challenge early. */
   endedAt: string | null;
+  remote?: RemoteInfo | null;
 }
 
 export interface Settings {
@@ -45,6 +72,8 @@ export interface AppState {
   settings: Settings;
   /** Milestones already celebrated, as "challengeId:kind:value". */
   celebrated: string[];
+  /** Signed-in Supabase user, if any. The session itself is kept by supabase-js. */
+  userId: string | null;
 }
 
 export const initialState: AppState = {
@@ -54,4 +83,5 @@ export const initialState: AppState = {
   challenges: [],
   settings: { showSlipsToGroup: false, alcoholNoticeSeen: false, isPro: false, remindersOn: true },
   celebrated: [],
+  userId: null,
 };

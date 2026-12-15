@@ -108,6 +108,16 @@ export function createChallenge(draft: ChallengeDraft, now = new Date()): Challe
  * Record (or change) a check-in. Returns the milestones it newly reached that
  * have not been celebrated yet.
  */
+interface RemoteHooks {
+  checkin: (c: Challenge, date: LocalDate, status: CheckinStatus) => void;
+  freeze: (c: Challenge, date: LocalDate) => void;
+}
+let remoteHooks: RemoteHooks = { checkin: () => {}, freeze: () => {} };
+/** The groups service registers how group changes are sent to Supabase. */
+export function setRemoteHooks(hooks: RemoteHooks) {
+  remoteHooks = hooks;
+}
+
 export function checkIn(challengeId: string, date: LocalDate, status: CheckinStatus, now = new Date()): Milestone[] {
   const c = state.challenges.find((x) => x.id === challengeId);
   if (!c) throw new Error('Challenge not found');
@@ -122,11 +132,19 @@ export function checkIn(challengeId: string, date: LocalDate, status: CheckinSta
   const reached = newMilestones(before, after, updated).filter(
     (m) => !state.celebrated.includes(`${c.id}:${m.kind}:${m.value}`),
   );
+  if (updated.remote && state.userId) {
+    const me = state.userId;
+    updated.remote = {
+      ...updated.remote,
+      groupCheckins: [...updated.remote.groupCheckins.filter((x) => !(x.userId === me && x.date === date)), { userId: me, date, status }],
+    };
+  }
   set({
     ...state,
     challenges: state.challenges.map((x) => (x.id === c.id ? updated : x)),
     celebrated: [...state.celebrated, ...reached.map((m) => `${c.id}:${m.kind}:${m.value}`)],
   });
+  if (updated.remote) remoteHooks.checkin(updated, date, status);
   return reached;
 }
 
@@ -138,6 +156,7 @@ export function applyFreeze(challengeId: string, date: LocalDate, now = new Date
     ...state,
     challenges: state.challenges.map((x) => (x.id === c.id ? { ...x, freezes: [...x.freezes, date] } : x)),
   });
+  if (c.remote) remoteHooks.freeze(c, date);
   return true;
 }
 
@@ -157,6 +176,30 @@ export function endChallenge(challengeId: string, now = new Date()) {
 
 export function deleteChallenge(challengeId: string) {
   set({ ...state, challenges: state.challenges.filter((x) => x.id !== challengeId) });
+}
+
+/** Onboarding finished without a local challenge (the first challenge was a group). */
+export function markOnboarded() {
+  if (!state.onboarded) set({ ...state, onboarded: true });
+}
+
+/** Replace every cached group challenge with a fresh copy from Supabase. */
+export function setRemoteChallenges(remote: Challenge[]) {
+  set({ ...state, challenges: [...state.challenges.filter((x) => !x.remote), ...remote] });
+}
+
+export function setUserId(userId: string | null) {
+  set({
+    ...state,
+    userId,
+    // Signing out removes cached group data from the phone.
+    challenges: userId ? state.challenges : state.challenges.filter((x) => !x.remote),
+  });
+}
+
+/** Solo challenges that can move into the account. */
+export function localChallenges(s: AppState): Challenge[] {
+  return s.challenges.filter((x) => !x.remote);
 }
 
 export function updateSettings(patch: Partial<Settings>) {

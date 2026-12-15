@@ -1,28 +1,65 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { ActivityIndicator, Alert, Share, View } from 'react-native';
 
+import { SignIn } from '@/components/SignIn';
 import { Body, Button, Card, Muted, Option, Screen, Steps, Title } from '@/components/ui';
+import { createGroupChallenge, inviteMessage } from '@/lib/groups';
 import { useDraft } from '@/onboarding/draft';
-import { createChallenge, getState } from '@/store/store';
+import { createChallenge, getState, markOnboarded, useAppState } from '@/store/store';
 import { useColors } from '@/theme';
 
 export default function Together() {
   const c = useColors();
   const { draft } = useDraft();
+  const userId = useAppState((s) => s.userId);
   const [mode, setMode] = useState<'solo' | 'friends'>('solo');
+  const [busy, setBusy] = useState(false);
 
-  const start = () => {
-    const firstTime = !getState().onboarded;
-    createChallenge(draft);
+  const finish = (firstTime: boolean) => {
     router.dismissAll();
     router.replace('/(tabs)');
     // Soft paywall once, at the end of the first onboarding (brief, section 6).
     if (firstTime) router.push({ pathname: '/paywall', params: { reason: 'onboarding' } });
   };
 
+  const startSolo = () => {
+    const firstTime = !getState().onboarded;
+    createChallenge(draft);
+    finish(firstTime);
+  };
+
+  const startGroup = async () => {
+    const firstTime = !getState().onboarded;
+    setBusy(true);
+    try {
+      const { id } = await createGroupChallenge(draft);
+      markOnboarded();
+      const challenge = getState().challenges.find((x) => x.id === id);
+      if (challenge) await Share.share({ message: inviteMessage(challenge) }).catch(() => {});
+      finish(firstTime);
+    } catch (e) {
+      Alert.alert('Couldn’t create the group', (e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
-    <Screen footer={<Button title="Start my chain" onPress={start} />}>
+    <Screen
+      footer={
+        mode === 'solo' ? (
+          <Button title="Start my chain" onPress={startSolo} />
+        ) : userId ? (
+          busy ? (
+            <ActivityIndicator color={c.primary} style={{ height: 56 }} />
+          ) : (
+            <Button title="Create group and invite" icon="square.and.arrow.up" onPress={startGroup} />
+          )
+        ) : (
+          <SignIn />
+        )
+      }>
       <View style={{ height: 40 }} />
       <Steps at={6} of={6} />
       <Title>Solo or with friends?</Title>
@@ -31,7 +68,7 @@ export default function Together() {
         <Option title="Just me" subtitle="No account needed" icon="person" selected={mode === 'solo'} onPress={() => setMode('solo')} />
         <Option
           title="With friends"
-          subtitle="Sign in with Apple, then share a link"
+          subtitle="Sign in, then share a link"
           icon="person.3"
           selected={mode === 'friends'}
           onPress={() => setMode('friends')}
@@ -39,8 +76,12 @@ export default function Together() {
       </View>
       {mode === 'friends' && (
         <Card style={{ backgroundColor: c.tint }}>
-          <Body style={{ fontWeight: '600' }}>Group challenges are coming in the next build.</Body>
-          <Muted>Start on your own today. Your chain will move into your account when you sign in, and you can invite friends to it then.</Muted>
+          <Body style={{ fontWeight: '600' }}>{userId ? 'You’re signed in.' : 'Why sign in?'}</Body>
+          <Muted>
+            {userId
+              ? 'Create the group, then send the invite link to your partner or friends.'
+              : 'So your friends can see your chain. We only keep your first name, an emoji and your check-ins.'}
+          </Muted>
         </Card>
       )}
     </Screen>
