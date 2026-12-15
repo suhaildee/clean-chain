@@ -7,6 +7,7 @@ import { Body, Button, Heading, Muted, Num, Screen, Tag } from '@/components/ui'
 import { viewChallenge } from '@/lib/challengeView';
 import { habitWithout } from '@/lib/habits';
 import { formatMoney } from '@/lib/money';
+import { maybeAskForReview } from '@/lib/review';
 import { useAppState } from '@/store/store';
 import { rounded, useColors } from '@/theme';
 
@@ -46,7 +47,14 @@ export default function Milestone() {
             icon="square.and.arrow.up"
             onPress={() => router.push({ pathname: '/share', params: { id: challenge.id, kind, value } })}
           />
-          <Button kind="ghost" title="Keep going" onPress={() => router.back()} />
+          <Button
+            kind="ghost"
+            title="Keep going"
+            onPress={() => {
+              router.back();
+              setTimeout(() => void maybeAskForReview(kind, n), 800);
+            }}
+          />
           <UndoButton challengeId={challenge.id} onUndone={() => router.back()} />
         </>
       }>

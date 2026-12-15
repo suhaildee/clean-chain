@@ -99,6 +99,10 @@ export interface Settings {
   /** Brief, section 5a: friends may show my name on their cards. Off by default. */
   allowNameOnFriendCards: boolean;
   alcoholNoticeSeen: boolean;
+  /** Said yes to "Are you 18 or older?" for alcohol and vaping. */
+  adultConfirmed?: boolean;
+  /** The App Store rating prompt has been asked for (once ever). */
+  reviewAsked?: boolean;
   /** Set once RevenueCat is wired up (week 3). A dev toggle in Settings for now. */
   isPro: boolean;
   remindersOn: boolean;

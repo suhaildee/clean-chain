@@ -6,6 +6,7 @@ import { Alert, Pressable, Switch, Text, TextInput, View } from 'react-native';
 
 import { Card, Muted, Screen, Title } from '@/components/ui';
 import { config } from '@/config';
+import { exportMyData } from '@/lib/exportData';
 import { deleteAccount, updateProfile } from '@/lib/groups';
 import { purchasesConfigured, restore } from '@/lib/purchases';
 import { setDisplayName, updateSettings, useAppState } from '@/store/store';
@@ -21,7 +22,7 @@ export default function Settings() {
     Alert.alert(
       userId ? 'Delete your account?' : 'Delete all your data?',
       userId
-        ? 'This deletes your account and every challenge, chain and check-in, on this phone and on our server. Group challenges you started are removed for everyone. It cannot be undone.'
+        ? 'This deletes your account and every challenge, chain and check-in, on this phone and on our server. Groups you started pass to the next member. It cannot be undone.'
         : 'This removes every challenge, chain and check-in from this phone. It cannot be undone.',
       [
         { text: 'Cancel', style: 'cancel' },
@@ -93,9 +94,7 @@ export default function Settings() {
             accessibilityLabel="Show slips to my group"
           />
         </Item>
-        <Muted style={{ fontSize: 13, paddingHorizontal: 4 }}>
-          Off: your group sees that your chain restarted, not why.
-        </Muted>
+        <Muted style={{ fontSize: 13, paddingHorizontal: 4 }}>Off: your group sees that your chain restarted, not why.</Muted>
         <Item icon="person.crop.square" label="Friends can show my name on cards">
           <Switch
             value={settings.allowNameOnFriendCards}
@@ -107,18 +106,22 @@ export default function Settings() {
             accessibilityLabel="Friends can show my name on their share cards"
           />
         </Item>
-        <Muted style={{ fontSize: 13, paddingHorizontal: 4 }}>
-          When a friend shares a group card, your first name can appear on it.
-        </Muted>
+        <Muted style={{ fontSize: 13, paddingHorizontal: 4 }}>When a friend shares a group card, your first name can appear on it.</Muted>
       </Section>
 
       <Section title="Clean Chain Pro">
         <Item icon="sparkles" label={settings.isPro ? 'You have Pro' : 'See Pro'} onPress={() => router.push('/paywall')} />
-        <Item icon="arrow.clockwise" label="Restore purchases" onPress={async () => {
+        <Item
+          icon="arrow.clockwise"
+          label="Restore purchases"
+          onPress={async () => {
             if (!purchasesConfigured) return Alert.alert('Restore purchases', 'Purchases switch on once RevenueCat is set up.');
             try {
               const ok = await restore();
-              Alert.alert(ok ? 'Pro restored' : 'Nothing to restore', ok ? 'Welcome back.' : "We couldn't find a Pro purchase for this Apple ID.");
+              Alert.alert(
+                ok ? 'Pro restored' : 'Nothing to restore',
+                ok ? 'Welcome back.' : "We couldn't find a Pro purchase for this Apple ID.",
+              );
             } catch {
               Alert.alert("Couldn't restore", 'Please try again.');
             }
@@ -133,6 +136,11 @@ export default function Settings() {
       </Section>
 
       <Section title="Your data">
+        <Item
+          icon="square.and.arrow.up"
+          label="Export my data"
+          onPress={() => exportMyData().catch((e) => Alert.alert('Couldn’t export', (e as Error).message))}
+        />
         <Item icon="trash" label={userId ? 'Delete my account and data' : 'Delete all my data'} onPress={confirmDelete} tone="amber" />
         <Muted style={{ fontSize: 13, paddingHorizontal: 4 }}>
           {userId ? 'Solo chains are on this phone. Group challenges are in your account.' : 'Everything is stored on this phone only.'}
@@ -154,7 +162,9 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   const c = useColors();
   return (
     <View style={{ gap: 8 }}>
-      <Text style={{ color: c.muted, fontSize: 13, fontWeight: '600', letterSpacing: 0.5, paddingHorizontal: 4 }}>{title.toUpperCase()}</Text>
+      <Text style={{ color: c.muted, fontSize: 13, fontWeight: '600', letterSpacing: 0.5, paddingHorizontal: 4 }}>
+        {title.toUpperCase()}
+      </Text>
       <Card style={{ paddingVertical: 4, gap: 0 }}>{children}</Card>
     </View>
   );

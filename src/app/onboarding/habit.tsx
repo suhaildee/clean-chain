@@ -2,6 +2,7 @@ import { router, Stack } from 'expo-router';
 import { Pressable, Text, TextInput, View } from 'react-native';
 
 import { Button, Muted, Option, Screen, Steps, Tag, Title } from '@/components/ui';
+import { confirmAdult } from '@/lib/adult';
 import { HABITS } from '@/lib/habits';
 import { useDraft } from '@/onboarding/draft';
 import { useAppState } from '@/store/store';
@@ -15,10 +16,11 @@ export default function PickHabit() {
   const onboarded = useAppState((s) => s.onboarded);
   const customOk = draft.habit !== 'custom' || !!draft.customLabel?.trim();
 
-  const next = () => {
-    if (draft.habit === 'alcohol' && !alcoholNoticeSeen) router.push('/onboarding/safety');
-    else router.push('/onboarding/why');
-  };
+  const next = () =>
+    confirmAdult(draft.habit, () => {
+      if (draft.habit === 'alcohol' && !alcoholNoticeSeen) router.push('/onboarding/safety');
+      else router.push('/onboarding/why');
+    });
 
   return (
     <Screen footer={<Button title="Continue" onPress={next} disabled={!customOk} />}>

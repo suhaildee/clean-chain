@@ -9,6 +9,7 @@ import { SignIn } from '@/components/SignIn';
 import { Chain } from '@/components/Chain';
 import { SafetyNoticeBody } from '@/components/SafetyNotice';
 import { Body, Button, Card, Muted, Screen, Title } from '@/components/ui';
+import { confirmAdult } from '@/lib/adult';
 import { shortLabel } from '@/lib/dates';
 import { InvitePreview, joinByCode, previewInvite, supabaseConfigured } from '@/lib/groups';
 import { habitTitle } from '@/lib/habits';
@@ -33,7 +34,9 @@ export default function Join() {
       .catch(() => setPreview(null));
   }, [userId, code]);
 
-  const join = async () => {
+  const join = () => confirmAdult(preview?.habit, () => void doJoin());
+
+  const doJoin = async () => {
     // Free: one group at a time, groups you join included (brief, section 6).
     const s = getState();
     const already = s.challenges.some((x) => x.id === preview?.challengeId);
