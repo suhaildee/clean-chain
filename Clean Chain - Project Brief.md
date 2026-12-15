@@ -53,6 +53,7 @@ The whole check-in should take under 5 seconds.
 - Settings: change reminder time, restore purchases, delete account, privacy policy, terms
 - A safety notice for the alcohol habit (section 8)
 - Milestone sharing: share cards for personal and group milestones, sharing to social apps and messages, and one-tap cheers between friends (section 5a)
+- Group management, check-in undo and pause, finish screen and history, block and report, data export, referrals (section 5b)
 
 ### Out (for later)
 - Android release
@@ -194,6 +195,39 @@ Add a profile setting `allow_name_on_friend_cards` (default false). Same Row Lev
 
 ### Dependencies to approve
 Sharing needs `react-native-view-shot` (to render the card as an image) and `expo-sharing` or `react-native-share` (Instagram Stories needs `react-native-share` and a Facebook App ID). These aren't on the stack list yet, so they need a yes first.
+
+---
+
+## 5b. Groups, check-ins, trust and growth (added Dec 2026)
+
+Dee approved these on Dec 15 2026. Group slips keep working as in section 4.
+
+### Groups
+- **Leaving:** any member can leave. Their past days stay in the group's history, and from the day they leave the group chain counts only the members still in it.
+- **Removing:** the creator can remove a member, with the same effect as leaving.
+- **Ownership:** if the creator leaves, the group passes to the longest-standing member. The group is only deleted when the last member leaves.
+- **Paused members:** a member who misses 2 days in a row is shown as "paused" and doesn't count toward the group chain until they check in again. The first missed day still breaks the group chain.
+- **Nudges:** one quiet "nudge" a day to a friend who hasn't checked in yet. Preset text only.
+
+### Check-ins
+- **Undo:** an answer can be undone for 5 minutes. Today's answer can be changed until the noon late check-in cutoff the next day.
+- **Travel:** days follow the phone's current local date and time zone, so travelling never creates a double or a missing day.
+- **Pause (Pro):** pause a challenge for up to 7 days in a row. Paused days don't count and don't break the chain. Not available for group challenges.
+- **Reminders:** the daily reminder is skipped on days you've already checked in.
+
+### After a challenge
+- **Finish screen:** when a fixed-length challenge ends: "Go again" (same habit and length, starting today), "Extend" (add days) and "New challenge".
+- **History:** past challenges listed in Stats with their length, clean days and longest chain.
+- **Recap card:** a shareable card for the finished challenge. Never shows slips.
+
+### Account and trust
+- **Block and report:** from a member's row in a group. Blocking stops their cheers and nudges reaching you. Reports go to Sifr for review.
+- **Export:** Settings can export all of your data as a JSON file.
+- **18+:** choosing the alcohol or vaping/smoking preset asks the user to confirm they're 18 or older.
+
+### Growth
+- **Referrals:** when a friend you invited joins for the first time and checks in clean on 3 days, you both get one free month of Pro, granted through RevenueCat promotional entitlements. Once per friend.
+- **Review prompt:** the App Store review prompt is shown once at most, after the 7-day milestone (uses `expo-store-review`, approved by Dee).
 
 ---
 
