@@ -45,12 +45,20 @@ export async function rescheduleReminders(): Promise<void> {
     });
   }
 
-  const times = new Map<string, { hour: number; minute: number }>();
-  for (const c of activeChallenges(state)) times.set(`${c.reminder.hour}:${c.reminder.minute}`, c.reminder);
+  // One reminder per time. A Pro custom message is used when it's the only
+  // challenge at that time.
+  const times = new Map<string, { t: { hour: number; minute: number }; messages: (string | null)[] }>();
+  for (const c of activeChallenges(state)) {
+    const key = `${c.reminder.hour}:${c.reminder.minute}`;
+    const entry = times.get(key) ?? { t: c.reminder, messages: [] };
+    entry.messages.push(state.settings.isPro ? c.reminderMessage?.trim() || null : null);
+    times.set(key, entry);
+  }
 
-  for (const t of times.values()) {
+  for (const { t, messages } of times.values()) {
+    const custom = messages.length === 1 ? messages[0] : null;
     await Notifications.scheduleNotificationAsync({
-      content: { title: 'Clean today?', body: "One tap adds today's link." },
+      content: { title: 'Clean today?', body: custom ?? "One tap adds today's link." },
       trigger: {
         type: Notifications.SchedulableTriggerInputTypes.DAILY,
         hour: t.hour,

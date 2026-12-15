@@ -166,7 +166,7 @@ export function applyFreeze(challengeId: string, date: LocalDate, now = new Date
   return true;
 }
 
-export function updateChallenge(challengeId: string, patch: Partial<Pick<Challenge, 'reminder' | 'why' | 'dailyCost' | 'moneyOn'>>) {
+export function updateChallenge(challengeId: string, patch: Partial<Pick<Challenge, 'reminder' | 'reminderMessage' | 'why' | 'dailyCost' | 'moneyOn'>>) {
   set({
     ...state,
     challenges: state.challenges.map((x) => (x.id === challengeId ? { ...x, ...patch } : x)),

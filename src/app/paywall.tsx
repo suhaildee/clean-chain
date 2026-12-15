@@ -21,6 +21,7 @@ const HEADLINES: Record<string, string> = {
   freeze: 'Protect your chain',
   stats: 'See your whole story',
   members: 'Bring the whole group',
+  reminder: 'Remind yourself your way',
 };
 
 const FEATURES: { icon: SFSymbol; text: string }[] = [

@@ -72,6 +72,8 @@ export interface Challenge {
   dailyCost: number | null;
   moneyOn: boolean;
   reminder: ReminderTime;
+  /** Pro: the reminder's own text. Kept on the phone only. */
+  reminderMessage?: string | null;
   timeZone: string;
   checkins: Checkin[];
   freezes: LocalDate[];

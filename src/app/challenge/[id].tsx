@@ -1,10 +1,10 @@
 import { DatePicker, Host } from '@expo/ui/swift-ui';
 import { datePickerStyle, tint } from '@expo/ui/swift-ui/modifiers';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { Alert, Share, Text, View } from 'react-native';
+import { Alert, Pressable, Share, Text, TextInput, View } from 'react-native';
 
 import { Chain } from '@/components/Chain';
-import { Body, Button, Card, Muted, Num, ProgressBar, Row, Screen, Title } from '@/components/ui';
+import { Body, Button, Card, Muted, Num, ProgressBar, Row, Screen, Tag, Title } from '@/components/ui';
 import { endDate } from '@/lib/chain';
 import { viewChallenge } from '@/lib/challengeView';
 import { shortLabel } from '@/lib/dates';
@@ -187,6 +187,25 @@ export default function ChallengeDetail() {
             />
           </Host>
         </Row>
+        {isPro ? (
+          <TextInput
+            defaultValue={challenge.reminderMessage ?? ''}
+            placeholder="One tap adds today's link."
+            placeholderTextColor={c.muted}
+            maxLength={80}
+            onEndEditing={(e) => updateChallenge(challenge.id, { reminderMessage: e.nativeEvent.text.trim() || null })}
+            accessibilityLabel="Reminder message"
+            style={{ color: c.text, fontSize: 16, borderTopWidth: 1, borderTopColor: c.border, paddingTop: 12 }}
+          />
+        ) : (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.push({ pathname: '/paywall', params: { reason: 'reminder' } })}
+            style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: c.border, paddingTop: 12 }}>
+            <Muted>Write your own reminder</Muted>
+            <Tag>PRO</Tag>
+          </Pressable>
+        )}
       </Card>
 
       {v.group && v.group.chain > 0 ? (

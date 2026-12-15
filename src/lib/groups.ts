@@ -218,6 +218,7 @@ export async function syncGroups(): Promise<void> {
       habit: row.habit_type as HabitId,
       customLabel: row.custom_label,
       why: old?.why ?? null, // kept on the phone only
+      reminderMessage: old?.reminderMessage ?? null,
       // Your own chain counts from the day you joined, to the group's last day.
       startDate: myJoin > row.start_date ? myJoin : row.start_date,
       lengthDays:
