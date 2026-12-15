@@ -1,4 +1,4 @@
-import type { Checkin } from '@/lib/chain';
+import type { Checkin, Pause } from '@/lib/chain';
 import type { LocalDate } from '@/lib/dates';
 import type { HabitId } from '@/lib/habits';
 
@@ -77,6 +77,8 @@ export interface Challenge {
   timeZone: string;
   checkins: Checkin[];
   freezes: LocalDate[];
+  /** Pro pauses (solo challenges only). */
+  pauses?: Pause[];
   createdAt: string;
   /** Set when the user ends or deletes an open-ended challenge early. */
   endedAt: string | null;

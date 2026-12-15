@@ -1,11 +1,12 @@
 import { DatePicker, Host } from '@expo/ui/swift-ui';
 import { datePickerStyle, tint } from '@expo/ui/swift-ui/modifiers';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
 import { Alert, Pressable, Share, Text, TextInput, View } from 'react-native';
 
 import { Chain } from '@/components/Chain';
 import { Body, Button, Card, Muted, Num, ProgressBar, Row, Screen, Tag, Title } from '@/components/ui';
-import { endDate } from '@/lib/chain';
+import { endDate, MAX_PAUSE_DAYS } from '@/lib/chain';
 import { viewChallenge } from '@/lib/challengeView';
 import { shortLabel } from '@/lib/dates';
 import { config } from '@/config';
@@ -13,7 +14,7 @@ import { inviteMessage, leaveGroup, updateGroupReminder } from '@/lib/groups';
 import { habitCosts, habitWithout } from '@/lib/habits';
 import { formatMoney } from '@/lib/money';
 import { useNow } from '@/lib/useNow';
-import { deleteChallenge, endChallenge, updateChallenge, useAppState } from '@/store/store';
+import { currentPause, deleteChallenge, endChallenge, endPause, isActive, startPause, updateChallenge, useAppState } from '@/store/store';
 import { SymbolView } from 'expo-symbols';
 import { rounded, useColors } from '@/theme';
 
@@ -203,6 +204,8 @@ export default function ChallengeDetail() {
         </Card>
       ) : null}
 
+      {!challenge.remote && isActive(challenge) && <PauseCard challengeId={challenge.id} isPro={isPro} />}
+
       <Card>
         <Row style={{ justifyContent: 'space-between' }}>
           <Body style={{ fontWeight: '600' }}>Daily reminder</Body>
@@ -298,7 +301,7 @@ function Stat({ label, value }: { label: string; value: string }) {
 
 function DayDot({ state, label }: { state: string; label: string }) {
   const c = useColors();
-  const bg = state === 'clean' ? c.primary : state === 'slipped' ? c.amber : state === 'frozen' ? c.freeze : 'transparent';
+  const bg = state === 'clean' ? c.primary : state === 'slipped' ? c.amber : state === 'frozen' ? c.freeze : state === 'paused' ? c.track : 'transparent';
   const border = state === 'missed' ? c.borderStrong : state === 'pending' ? c.accent : bg;
   return (
     <View
@@ -322,5 +325,55 @@ function Legend({ color, label }: { color: string; label: string }) {
       <View style={{ width: 10, height: 10, borderRadius: 3, backgroundColor: color }} />
       <Muted style={{ fontSize: 13 }}>{label}</Muted>
     </Row>
+  );
+}
+
+/** Pro: pause a solo challenge for up to 7 days (brief, section 5b). */
+function PauseCard({ challengeId, isPro }: { challengeId: string; isPro: boolean }) {
+  const c = useColors();
+  const challenge = useAppState((s) => s.challenges.find((x) => x.id === challengeId));
+  const [days, setDays] = useState(3);
+  if (!challenge) return null;
+  const pause = currentPause(challenge);
+  if (pause) {
+    return (
+      <Card style={{ gap: 10 }}>
+        <Row>
+          <SymbolView name="pause.circle" tintColor={c.primary} size={22} />
+          <Body style={{ flex: 1, fontWeight: '600' }}>
+            Paused {shortLabel(pause.from)} to {shortLabel(pause.to)}
+          </Body>
+        </Row>
+        <Muted>Paused days don&apos;t count and don&apos;t break your chain.</Muted>
+        <Button kind="secondary" title="Resume now" onPress={() => endPause(challengeId)} />
+      </Card>
+    );
+  }
+  return (
+    <Card style={{ gap: 10 }}>
+      <Row>
+        <SymbolView name="pause.circle" tintColor={c.primary} size={22} />
+        <Body style={{ flex: 1, fontWeight: '600' }}>Need a break?</Body>
+        {!isPro && <Tag>PRO</Tag>}
+      </Row>
+      <Muted>Pause for up to {MAX_PAUSE_DAYS} days, for travel or illness. Your chain waits for you.</Muted>
+      {isPro && (
+        <Row style={{ justifyContent: 'space-between' }}>
+          <Button kind="secondary" title="−" onPress={() => setDays((d) => Math.max(1, d - 1))} style={{ width: 52 }} accessibilityHint="One day fewer" />
+          <Num style={{ fontSize: 22 }}>
+            {days} {days === 1 ? 'day' : 'days'}
+          </Num>
+          <Button kind="secondary" title="+" onPress={() => setDays((d) => Math.min(MAX_PAUSE_DAYS, d + 1))} style={{ width: 52 }} accessibilityHint="One day more" />
+        </Row>
+      )}
+      <Button
+        kind="secondary"
+        title={isPro ? `Pause for ${days} ${days === 1 ? 'day' : 'days'}` : 'Pause with Pro'}
+        onPress={() => {
+          if (!isPro) router.push({ pathname: '/paywall', params: { reason: 'pause' } });
+          else startPause(challengeId, days);
+        }}
+      />
+    </Card>
   );
 }

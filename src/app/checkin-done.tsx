@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Animated, View } from 'react-native';
 
 import { Chain } from '@/components/Chain';
+import { UndoButton } from '@/components/UndoButton';
 import { Button, Heading, Muted, Num, Screen } from '@/components/ui';
 import { viewChallenge } from '@/lib/challengeView';
 import { useAppState } from '@/store/store';
@@ -31,7 +32,14 @@ export default function CheckinDone() {
           : `${v.left} days to go.`;
 
   return (
-    <Screen scroll={false} footer={<Button title="Done" onPress={() => router.back()} />}>
+    <Screen
+      scroll={false}
+      footer={
+        <>
+          <Button title="Done" onPress={() => router.back()} />
+          <UndoButton challengeId={challenge.id} onUndone={() => router.back()} />
+        </>
+      }>
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 22 }}>
         <View
           style={{

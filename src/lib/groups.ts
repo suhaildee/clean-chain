@@ -135,6 +135,7 @@ export async function deleteAccount(): Promise<void> {
 
 /** Keep the server profile in step with settings on the phone. */
 export async function updateProfile(patch: {
+  timezone?: string;
   display_name?: string;
   show_slips_to_group?: boolean;
   allow_name_on_friend_cards?: boolean;
@@ -416,6 +417,17 @@ setRemoteHooks({
       .upsert({ challenge_id: c.id, user_id: me, date, status }, { onConflict: 'challenge_id,user_id,date' })
       .then(({ error }) => {
         // On failure, reload from the server so the phone shows the truth.
+        if (error) syncGroups().catch(() => {});
+      });
+  },
+  undo: (c, date) => {
+    const me = getState().userId;
+    if (!me) return;
+    supabase
+      .from('checkins')
+      .delete()
+      .match({ challenge_id: c.id, user_id: me, date })
+      .then(({ error }) => {
         if (error) syncGroups().catch(() => {});
       });
   },

@@ -5,7 +5,12 @@
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 
+import { endDate, isPaused } from '@/lib/chain';
+import { addDays, deviceTimeZone, localDate } from '@/lib/dates';
 import { activeChallenges, getState } from '@/store/store';
+
+/** Reminders are scheduled a week ahead and refreshed whenever the app opens. */
+const DAYS_AHEAD = 7;
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -45,26 +50,35 @@ export async function rescheduleReminders(): Promise<void> {
     });
   }
 
-  // One reminder per time. A Pro custom message is used when it's the only
-  // challenge at that time.
-  const times = new Map<string, { t: { hour: number; minute: number }; messages: (string | null)[] }>();
-  for (const c of activeChallenges(state)) {
-    const key = `${c.reminder.hour}:${c.reminder.minute}`;
-    const entry = times.get(key) ?? { t: c.reminder, messages: [] };
-    entry.messages.push(state.settings.isPro ? c.reminderMessage?.trim() || null : null);
-    times.set(key, entry);
-  }
-
-  for (const { t, messages } of times.values()) {
-    const custom = messages.length === 1 ? messages[0] : null;
-    await Notifications.scheduleNotificationAsync({
-      content: { title: 'Clean today?', body: custom ?? "One tap adds today's link." },
-      trigger: {
-        type: Notifications.SchedulableTriggerInputTypes.DAILY,
-        hour: t.hour,
-        minute: t.minute,
-        channelId: 'checkin',
-      },
-    });
+  // One reminder per time a day, for the next week. A day is skipped once
+  // every challenge at that time is answered (brief, section 5b), and a Pro
+  // custom message is used when it's the only challenge at that time.
+  const now = new Date();
+  const tz = deviceTimeZone();
+  const today = localDate(now, tz);
+  const active = activeChallenges(state, now);
+  for (let offset = 0; offset < DAYS_AHEAD; offset++) {
+    const date = addDays(today, offset);
+    const byTime = new Map<string, { t: { hour: number; minute: number }; messages: (string | null)[] }>();
+    for (const c of active) {
+      if (c.checkins.some((x) => x.date === date)) continue;
+      if (isPaused(date, c.pauses)) continue;
+      const end = endDate(c.startDate, c.lengthDays);
+      if (date < c.startDate || (end != null && date > end)) continue;
+      const key = `${c.reminder.hour}:${c.reminder.minute}`;
+      const entry = byTime.get(key) ?? { t: c.reminder, messages: [] };
+      entry.messages.push(state.settings.isPro ? c.reminderMessage?.trim() || null : null);
+      byTime.set(key, entry);
+    }
+    for (const { t, messages } of byTime.values()) {
+      const [y, m, d] = date.split('-').map(Number);
+      const when = new Date(y, m - 1, d, t.hour, t.minute, 0, 0);
+      if (when <= now) continue;
+      const custom = messages.length === 1 ? messages[0] : null;
+      await Notifications.scheduleNotificationAsync({
+        content: { title: 'Clean today?', body: custom ?? "One tap adds today's link." },
+        trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: when, channelId: 'checkin' },
+      });
+    }
   }
 }

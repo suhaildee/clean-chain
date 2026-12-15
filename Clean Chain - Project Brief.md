@@ -226,7 +226,10 @@ Dee approved these on Dec 15 2026. Group slips keep working as in section 4.
 - **18+:** choosing the alcohol or vaping/smoking preset asks the user to confirm they're 18 or older.
 
 ### Growth
-- **Referrals:** when a friend you invited joins for the first time and checks in clean on 3 days, you both get one free month of Pro, granted through RevenueCat promotional entitlements. Once per friend.
+- **Referrals (Dee, Dec 15 2026):**
+  - The inviter earns 1 free month of Pro once 3 friends have each joined through their invite, on new accounts, and stayed clean for 7 days. Granted through a RevenueCat promotional entitlement.
+  - The invited friend gets a 14-day free trial of Pro instead of 7 days. This uses a separate RevenueCat offering, `referred`, whose yearly product has a 14-day free trial in App Store Connect.
+  - Rewards are capped at 3 months a year, and none are given to users who already have Pro.
 - **Review prompt:** the App Store review prompt is shown once at most, after the 7-day milestone (uses `expo-store-review`, approved by Dee).
 
 ---

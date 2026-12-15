@@ -1,10 +1,12 @@
 import { router } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
-import { View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
 
 import type { ChallengeView } from '@/lib/challengeView';
-import { longLabel } from '@/lib/dates';
-import { checkIn } from '@/store/store';
+import { answerableDates } from '@/lib/chain';
+import { LocalDate, longLabel } from '@/lib/dates';
+import { checkIn, currentPause } from '@/store/store';
 import { useColors } from '@/theme';
 
 import { Button, Card, Muted, Row, Tag, Title } from './ui';
@@ -12,13 +14,19 @@ import { Button, Card, Muted, Row, Tag, Title } from './ui';
 /** "Clean today?" with two big buttons. Asks about yesterday first if it's still open. */
 export function CheckinCard({ v, now }: { v: ChallengeView; now: Date }) {
   const c = useColors();
-  const date = v.toAnswer[0];
+  // Changing an answer: allowed while the day is still open (until noon the next day).
+  const [editing, setEditing] = useState<LocalDate | null>(null);
+  const open = answerableDates({ ...v.c, now });
+  const editable = open.find((d) => v.c.checkins.some((x) => x.date === d)) ?? null;
+  const date = editing && open.includes(editing) ? editing : v.toAnswer[0];
+  const pause = currentPause(v.c, now);
   const late = date && date !== v.today;
   const total = v.total ? ` of ${v.total}` : '';
 
   const answer = (status: 'clean' | 'slipped') => {
     const chainBefore = v.chain;
     const reached = checkIn(v.c.id, date, status, now);
+    setEditing(null);
     if (status === 'slipped') {
       router.push({ pathname: '/slip', params: { id: v.c.id, links: String(chainBefore) } });
     } else if (reached.length > 0) {
@@ -27,6 +35,22 @@ export function CheckinCard({ v, now }: { v: ChallengeView; now: Date }) {
       router.push({ pathname: '/checkin-done', params: { id: v.c.id } });
     }
   };
+
+  if (!date && pause && pause.from <= v.today) {
+    return (
+      <Card>
+        <Row style={{ justifyContent: 'space-between' }}>
+          <Tag>{v.title.toUpperCase()}</Tag>
+          <Muted style={{ fontSize: 14 }}>Paused</Muted>
+        </Row>
+        <Row>
+          <SymbolView name="pause.circle.fill" tintColor={c.primary} size={28} />
+          <Title style={{ fontSize: 24, lineHeight: 30, flex: 1 }}>Taking a break.</Title>
+        </Row>
+        <Muted>Your chain is safe until {longLabel(pause.to)}. Check-ins start again the day after.</Muted>
+      </Card>
+    );
+  }
 
   if (!date) {
     return (
@@ -42,7 +66,16 @@ export function CheckinCard({ v, now }: { v: ChallengeView; now: Date }) {
           <SymbolView name="checkmark.circle.fill" tintColor={c.primary} size={28} />
           <Title style={{ fontSize: 24, lineHeight: 30, flex: 1 }}>Today&apos;s link is in.</Title>
         </Row>
-        <Muted>See you tomorrow.</Muted>
+        <Row style={{ justifyContent: 'space-between' }}>
+          <Muted>See you tomorrow.</Muted>
+          {editable && (
+            <Pressable accessibilityRole="button" hitSlop={10} onPress={() => setEditing(editable)}>
+              <Text style={{ color: c.primary, fontWeight: '600', fontSize: 15 }}>
+                {editable === v.today ? "Change today's answer" : "Change yesterday's answer"}
+              </Text>
+            </Pressable>
+          )}
+        </Row>
       </Card>
     );
   }
@@ -66,6 +99,7 @@ export function CheckinCard({ v, now }: { v: ChallengeView; now: Date }) {
         />
         <Button title="I slipped" kind="secondary" onPress={() => answer('slipped')} style={{ flex: 1, paddingHorizontal: 8 }} />
       </View>
+      {editing && <Button kind="ghost" title="Keep my answer" onPress={() => setEditing(null)} />}
     </Card>
   );
 }

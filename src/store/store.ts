@@ -11,11 +11,14 @@ import {
   CheckinStatus,
   endDate,
   GroupMilestone,
+  isPaused,
+  MAX_PAUSE_DAYS,
+  Pause,
   Milestone,
   newMilestones,
   resolveDays,
 } from '@/lib/chain';
-import { deviceTimeZone, localDate, LocalDate } from '@/lib/dates';
+import { addDays, deviceTimeZone, localDate, LocalDate } from '@/lib/dates';
 import { habitCosts, HabitId } from '@/lib/habits';
 
 import { AppState, Challenge, initialState, ReminderTime, SentCheer, Settings } from './types';
@@ -111,11 +114,12 @@ export function createChallenge(draft: ChallengeDraft, now = new Date()): Challe
  */
 interface RemoteHooks {
   checkin: (c: Challenge, date: LocalDate, status: CheckinStatus) => void;
+  undo: (c: Challenge, date: LocalDate) => void;
   freeze: (c: Challenge, date: LocalDate) => void;
   /** Record milestones so the group can see them (user null = the group's). */
   milestones: (c: Challenge, items: { kind: string; value: number; group: boolean }[], reachedOn: LocalDate) => void;
 }
-let remoteHooks: RemoteHooks = { checkin: () => {}, freeze: () => {}, milestones: () => {} };
+let remoteHooks: RemoteHooks = { checkin: () => {}, undo: () => {}, freeze: () => {}, milestones: () => {} };
 /** The groups service registers how group changes are sent to Supabase. */
 export function setRemoteHooks(hooks: RemoteHooks) {
   remoteHooks = hooks;
@@ -129,7 +133,7 @@ export function checkIn(challengeId: string, date: LocalDate, status: CheckinSta
   const before = daysFor(c, now);
   const updated: Challenge = {
     ...c,
-    checkins: [...c.checkins.filter((x) => x.date !== date), { date, status }],
+    checkins: [...c.checkins.filter((x) => x.date !== date), { date, status, at: now.toISOString() }],
   };
   const after = daysFor(updated, now);
   const reached = newMilestones(before, after, {
@@ -156,6 +160,77 @@ export function checkIn(challengeId: string, date: LocalDate, status: CheckinSta
     if (reached.length > 0) remoteHooks.milestones(updated, reached.map((m) => ({ ...m, group: false })), date);
   }
   return reached;
+}
+
+export const UNDO_MINUTES = 5;
+
+/** The check-in that can still be undone (answered in the last 5 minutes), if any. */
+export function undoableCheckin(c: Challenge, now = new Date()) {
+  return c.checkins.find((x) => x.at && now.getTime() - new Date(x.at).getTime() < UNDO_MINUTES * 60_000) ?? null;
+}
+
+/** Undo an answer given in the last 5 minutes. */
+export function undoCheckIn(challengeId: string, date: LocalDate, now = new Date()): boolean {
+  const c = state.challenges.find((x) => x.id === challengeId);
+  const ci = c?.checkins.find((x) => x.date === date);
+  if (!c || !ci || undoableCheckin({ ...c, checkins: [ci] }, now) == null) return false;
+  const me = state.userId;
+  const updated: Challenge = {
+    ...c,
+    checkins: c.checkins.filter((x) => x.date !== date),
+    remote: c.remote && me
+      ? { ...c.remote, groupCheckins: c.remote.groupCheckins.filter((x) => !(x.userId === me && x.date === date)) }
+      : c.remote,
+  };
+  set({ ...state, challenges: state.challenges.map((x) => (x.id === c.id ? updated : x)) });
+  if (c.remote) remoteHooks.undo(c, date);
+  return true;
+}
+
+/**
+ * Pro: pause a solo challenge for up to 7 days, starting today (or tomorrow if
+ * today is already answered). Paused days don't count and don't break the chain.
+ */
+export function startPause(challengeId: string, days: number, now = new Date()): boolean {
+  const c = state.challenges.find((x) => x.id === challengeId);
+  if (!c || c.remote || !state.settings.isPro) return false;
+  const today = localDate(now, deviceTimeZone());
+  if (isPaused(today, c.pauses) || (c.pauses ?? []).some((p) => p.from > today)) return false;
+  const from = c.checkins.some((x) => x.date === today) ? addDays(today, 1) : today;
+  const n = Math.max(1, Math.min(MAX_PAUSE_DAYS, Math.round(days)));
+  const pause: Pause = { from, to: addDays(from, n - 1) };
+  set({ ...state, challenges: state.challenges.map((x) => (x.id === c.id ? { ...x, pauses: [...(x.pauses ?? []), pause] } : x)) });
+  return true;
+}
+
+/** The pause running now or about to start, if any. */
+export function currentPause(c: Challenge, now = new Date()): Pause | null {
+  const today = localDate(now, deviceTimeZone());
+  return (c.pauses ?? []).find((p) => p.to >= today) ?? null;
+}
+
+/** End the pause early. Today counts again from now. */
+export function endPause(challengeId: string, now = new Date()) {
+  const c = state.challenges.find((x) => x.id === challengeId);
+  if (!c) return;
+  const today = localDate(now, deviceTimeZone());
+  const pauses = (c.pauses ?? []).flatMap((p) => {
+    if (p.to < today) return [p];
+    if (p.from >= today) return [];
+    return [{ ...p, to: addDays(today, -1) }];
+  });
+  set({ ...state, challenges: state.challenges.map((x) => (x.id === c.id ? { ...x, pauses } : x)) });
+}
+
+/**
+ * Days follow the phone's current time zone (brief, section 5b), so travelling
+ * never makes a double or missing day. Call at launch and when the app returns.
+ */
+export function followDeviceTimeZone(): boolean {
+  const tz = deviceTimeZone();
+  if (!state.challenges.some((c) => c.timeZone !== tz)) return false;
+  set({ ...state, challenges: state.challenges.map((c) => (c.timeZone === tz ? c : { ...c, timeZone: tz })) });
+  return true;
 }
 
 export function applyFreeze(challengeId: string, date: LocalDate, now = new Date()): boolean {

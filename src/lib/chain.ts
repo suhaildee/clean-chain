@@ -17,11 +17,25 @@
 import { addDays, dateRange, diffDays, LocalDate, zonedParts } from './dates';
 
 export type CheckinStatus = 'clean' | 'slipped';
-export type DayState = 'clean' | 'slipped' | 'missed' | 'frozen' | 'pending';
+export type DayState = 'clean' | 'slipped' | 'missed' | 'frozen' | 'paused' | 'pending';
+
+/** A Pro pause: up to 7 days in a row that neither count nor break the chain. */
+export interface Pause {
+  from: LocalDate;
+  to: LocalDate;
+}
+
+export const MAX_PAUSE_DAYS = 7;
+
+export function isPaused(date: LocalDate, pauses: Pause[] | undefined): boolean {
+  return !!pauses?.some((p) => date >= p.from && date <= p.to);
+}
 
 export interface Checkin {
   date: LocalDate;
   status: CheckinStatus;
+  /** When it was answered (ISO), for the 5-minute undo. */
+  at?: string;
 }
 
 export interface ChainInput {
@@ -32,6 +46,8 @@ export interface ChainInput {
   checkins: Checkin[];
   /** Dates protected by a chain freeze. */
   freezes?: LocalDate[];
+  /** Pro pauses. */
+  pauses?: Pause[];
   /** The person's IANA timezone. */
   timeZone: string;
   now: Date;
@@ -63,13 +79,13 @@ export function daysLeft(startDate: LocalDate, lengthDays: number | null, today:
 
 /** The dates a person may check in for right now. Most recent first. */
 export function answerableDates(
-  input: Pick<ChainInput, 'startDate' | 'lengthDays' | 'timeZone' | 'now'>,
+  input: Pick<ChainInput, 'startDate' | 'lengthDays' | 'timeZone' | 'now' | 'pauses'>,
 ): LocalDate[] {
   const { date: today, hour } = zonedParts(input.now, input.timeZone);
   const end = endDate(input.startDate, input.lengthDays);
   const candidates = [today];
   if (hour < LATE_CHECKIN_CUTOFF_HOUR) candidates.push(addDays(today, -1));
-  return candidates.filter((d) => d >= input.startDate && (end == null || d <= end));
+  return candidates.filter((d) => d >= input.startDate && (end == null || d <= end) && !isPaused(d, input.pauses));
 }
 
 export function canCheckIn(input: ChainInput, date: LocalDate): boolean {
@@ -91,6 +107,7 @@ export function resolveDays(input: ChainInput): Day[] {
   return dateRange(input.startDate, last).map((date) => {
     const status = byDate.get(date);
     if (status) return { date, state: status };
+    if (isPaused(date, input.pauses)) return { date, state: 'paused' };
     if (open.has(date)) return { date, state: 'pending' };
     if (frozen.has(date)) return { date, state: 'frozen' };
     return { date, state: 'missed' };
@@ -101,7 +118,7 @@ function chainFromEnd(states: DayState[]): number {
   let links = 0;
   for (let i = states.length - 1; i >= 0; i--) {
     const s = states[i];
-    if (s === 'pending' || s === 'frozen') continue;
+    if (s === 'pending' || s === 'frozen' || s === 'paused') continue;
     if (s === 'clean') links++;
     else break;
   }

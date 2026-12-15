@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
 
 import { Chain } from '@/components/Chain';
+import { UndoButton } from '@/components/UndoButton';
 import { Body, Button, Heading, Muted, Num, Screen, Tag } from '@/components/ui';
 import { viewChallenge } from '@/lib/challengeView';
 import { habitWithout } from '@/lib/habits';
@@ -46,6 +47,7 @@ export default function Milestone() {
             onPress={() => router.push({ pathname: '/share', params: { id: challenge.id, kind, value } })}
           />
           <Button kind="ghost" title="Keep going" onPress={() => router.back()} />
+          <UndoButton challengeId={challenge.id} onUndone={() => router.back()} />
         </>
       }>
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10 }}>

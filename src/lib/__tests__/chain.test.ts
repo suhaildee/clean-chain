@@ -278,3 +278,22 @@ describe('group milestones', () => {
     expect(groupMilestonesNow(notYet, 7)).toEqual([]);
   });
 });
+
+describe('pause (Pro)', () => {
+  const base = { startDate: '2026-12-01', lengthDays: 30, timeZone: LDN };
+
+  test('paused days neither count nor break the chain', () => {
+    const now = new Date('2026-12-08T20:00:00Z');
+    const checkins = [...cleanRange('2026-12-01', '2026-12-03'), ...cleanRange('2026-12-07', '2026-12-08')];
+    const days = resolveDays({ ...base, now, checkins, pauses: [{ from: '2026-12-04', to: '2026-12-06' }] });
+    expect(days.slice(3, 6).map((d) => d.state)).toEqual(['paused', 'paused', 'paused']);
+    expect(currentChain(days)).toBe(5);
+    expect(longestChain(days)).toBe(5);
+    expect(totalCleanDays(days)).toBe(5);
+  });
+
+  test('a paused day cannot be checked in', () => {
+    const now = new Date('2026-12-05T09:00:00Z');
+    expect(answerableDates({ ...base, now, pauses: [{ from: '2026-12-04', to: '2026-12-05' }] })).toEqual([]);
+  });
+});

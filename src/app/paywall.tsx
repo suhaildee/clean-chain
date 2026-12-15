@@ -24,6 +24,7 @@ const HEADLINES: Record<string, string> = {
   members: 'Bring the whole group',
   reminder: 'Remind yourself your way',
   money: 'See the money you keep',
+  pause: 'Take a break without losing your chain',
 };
 
 const FEATURES: { icon: SFSymbol; text: string }[] = [
@@ -31,6 +32,7 @@ const FEATURES: { icon: SFSymbol; text: string }[] = [
   { icon: 'person.3', text: `Up to ${config.pro.maxGroupMembers} people in each group` },
   { icon: 'pencil', text: 'Custom habits' },
   { icon: 'snowflake', text: 'Chain freezes, one every 30 days' },
+  { icon: 'pause.circle', text: 'Pause a challenge for up to 7 days' },
   { icon: 'banknote', text: 'Money kept, for you and your group' },
   { icon: 'chart.bar', text: 'Stats: longest chain and clean days' },
   { icon: 'bell.badge', text: 'Custom reminder messages' },

@@ -4,11 +4,12 @@ import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import { AppState, useColorScheme } from 'react-native';
 
-import { restoreSession, syncGroups } from '@/lib/groups';
+import { deviceTimeZone } from '@/lib/dates';
+import { restoreSession, syncGroups, updateProfile } from '@/lib/groups';
 import { startPurchases } from '@/lib/purchases';
 import { registerForPush } from '@/lib/push';
 import { rescheduleReminders } from '@/lib/reminders';
-import { subscribe } from '@/store/store';
+import { followDeviceTimeZone, subscribe } from '@/store/store';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -39,8 +40,13 @@ export default function RootLayout() {
       .then(() => registerForPush())
       .catch(() => {})
       .finally(() => startPurchases());
+    followDeviceTimeZone();
     const sub = AppState.addEventListener('change', (state) => {
-      if (state === 'active') syncGroups().catch(() => {});
+      if (state !== 'active') return;
+      // Days follow the phone's time zone, on the server too (brief, section 5b).
+      if (followDeviceTimeZone()) updateProfile({ timezone: deviceTimeZone() }).catch(() => {});
+      rescheduleReminders().catch(() => {});
+      syncGroups().catch(() => {});
     });
     // Tapping a push ("Sara joined your challenge") opens that challenge.
     const tap = Notifications.addNotificationResponseReceivedListener((response) => {

@@ -3,6 +3,7 @@ import { SymbolView } from 'expo-symbols';
 import { View } from 'react-native';
 
 import { Chain } from '@/components/Chain';
+import { UndoButton } from '@/components/UndoButton';
 import { Body, Button, Card, Muted, Row, Screen, Title } from '@/components/ui';
 import { viewChallenge } from '@/lib/challengeView';
 import { useAppState } from '@/store/store';
@@ -23,7 +24,13 @@ export default function Slip() {
       : `You made ${made} ${made === 1 ? 'link' : 'links'}, and that still counts. Start a new one tomorrow?`;
 
   return (
-    <Screen footer={<Button title="Start again tomorrow" onPress={() => router.back()} />}>
+    <Screen
+      footer={
+        <>
+          <Button title="Start again tomorrow" onPress={() => router.back()} />
+          <UndoButton challengeId={challenge.id} onUndone={() => router.back()} />
+        </>
+      }>
       <View style={{ width: 56, height: 56, borderRadius: 18, backgroundColor: c.amberBg, alignItems: 'center', justifyContent: 'center', marginTop: 20 }}>
         <SymbolView name="arrow.counterclockwise" tintColor={c.amberText} size={28} />
       </View>
