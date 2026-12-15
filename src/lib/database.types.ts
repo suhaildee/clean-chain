@@ -57,6 +57,24 @@ export type Database = {
         Update: { status?: string };
         Relationships: Rel[];
       };
+      blocks: {
+        Row: { blocked_id: string; blocker_id: string; created_at: string };
+        Insert: { blocked_id: string; blocker_id: string };
+        Update: Record<string, never>;
+        Relationships: Rel[];
+      };
+      nudges: {
+        Row: { challenge_id: string; created_at: string; day: string; from_user_id: string; id: string; to_user_id: string };
+        Insert: { challenge_id: string; from_user_id: string; to_user_id: string };
+        Update: Record<string, never>;
+        Relationships: Rel[];
+      };
+      reports: {
+        Row: { challenge_id: string | null; created_at: string; details: string | null; id: string; reason: string; reported_id: string | null; reporter_id: string };
+        Insert: { challenge_id?: string | null; details?: string | null; reason: string; reported_id?: string | null; reporter_id: string };
+        Update: Record<string, never>;
+        Relationships: Rel[];
+      };
       cheers: {
         Row: { challenge_id: string; created_at: string; from_user_id: string; id: string; kind: string; milestone: string | null; to_user_id: string };
         Insert: { challenge_id: string; from_user_id: string; kind: string; milestone?: string | null; to_user_id: string };

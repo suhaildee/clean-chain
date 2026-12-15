@@ -292,6 +292,24 @@ export function addSentCheers(challengeId: string, cheers: SentCheer[]) {
   });
 }
 
+export function addNudged(challengeId: string, userId: string) {
+  set({
+    ...state,
+    challenges: state.challenges.map((x) =>
+      x.remote ? { ...x, remote: { ...x.remote, nudgedToday: [...(x.remote.nudgedToday ?? []), userId] } } : x,
+    ),
+  });
+}
+
+export function addBlocked(userId: string) {
+  set({
+    ...state,
+    challenges: state.challenges.map((x) =>
+      x.remote ? { ...x, remote: { ...x.remote, blockedIds: [...(x.remote.blockedIds ?? []), userId] } } : x,
+    ),
+  });
+}
+
 /** Replace every cached group challenge with a fresh copy from Supabase. */
 export function setRemoteChallenges(remote: Challenge[]) {
   set({ ...state, challenges: [...state.challenges.filter((x) => !x.remote), ...remote] });

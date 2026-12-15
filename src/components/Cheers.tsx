@@ -89,7 +89,7 @@ export function FriendMilestones({ views, today }: { views: ChallengeView[]; tod
     }
     return [...latest.values()].flatMap((m) => {
       const member = r.members.find((x) => x.userId === m.userId);
-      if (!member) return [];
+      if (!member || member.leftOn != null || r.blockedIds?.includes(m.userId)) return [];
       const sent = r.cheersSent?.find((x) => x.milestoneId === m.id && x.toUserId === m.userId)?.kind ?? null;
       return [{ v, m, member, sent }];
     });

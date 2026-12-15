@@ -11,11 +11,11 @@ import {
   resolveDays,
   resolveGroupDays,
   totalCleanDays,
-} from "./chain";
-import { addDays, localDate, LocalDate } from "./dates";
-import { habitCosts, habitTitle } from "./habits";
+} from './chain';
+import { addDays, localDate, LocalDate } from './dates';
+import { habitCosts, habitTitle } from './habits';
 
-import type { Challenge } from "@/store/types";
+import type { Challenge } from '@/store/types';
 
 export function moneyTracked(c: Challenge): boolean {
   return c.moneyOn && !!c.dailyCost && habitCosts(c.habit);
@@ -80,12 +80,9 @@ function viewGroup(c: Challenge, now: Date): GroupView | null {
       .filter((x) => x.userId === m.userId)
       .map((x) => ({
         date: x.date,
-        status:
-          x.status === "clean" ? ("clean" as const) : ("slipped" as const),
+        status: x.status === 'clean' ? ('clean' as const) : ('slipped' as const),
       })),
-    freezes: r.groupFreezes
-      .filter((f) => f.userId === m.userId)
-      .map((f) => f.date),
+    freezes: r.groupFreezes.filter((f) => f.userId === m.userId).map((f) => f.date),
   }));
   const lengthDays = r.lengthDays;
   const groupDays = resolveGroupDays({
@@ -104,20 +101,16 @@ function viewGroup(c: Challenge, now: Date): GroupView | null {
   const views: MemberView[] = members
     .filter(({ m }) => m.leftOn == null)
     .map(({ m, checkins, freezes }) => {
-      const start =
-        m.joinedOn > r.challengeStart ? m.joinedOn : r.challengeStart;
+      const start = m.joinedOn > r.challengeStart ? m.joinedOn : r.challengeStart;
       const days = resolveDays({
         startDate: start,
-        lengthDays:
-          lengthDays == null
-            ? null
-            : lengthDays - Math.max(0, dayNumber(r.challengeStart, start) - 1),
+        lengthDays: lengthDays == null ? null : lengthDays - Math.max(0, dayNumber(r.challengeStart, start) - 1),
         checkins,
         freezes,
         timeZone: m.timeZone,
         now,
       });
-      const answered = days.filter((d) => d.state !== "pending");
+      const answered = days.filter((d) => d.state !== 'pending');
       const last = answered[answered.length - 1];
       const prev = answered[answered.length - 2];
       return {
@@ -126,21 +119,16 @@ function viewGroup(c: Challenge, now: Date): GroupView | null {
         emoji: m.emoji,
         isMe: m.isMe,
         chain: currentChain(days),
-        checkedInToday: checkins.some(
-          (x) => x.date === localDate(now, m.timeZone),
-        ),
-        restarted: last?.state === "slipped" || last?.state === "missed",
-        paused: last?.state === "missed" && prev?.state === "missed",
+        checkedInToday: checkins.some((x) => x.date === localDate(now, m.timeZone)),
+        restarted: last?.state === 'slipped' || last?.state === 'missed',
+        paused: last?.state === 'missed' && prev?.state === 'missed',
       };
     });
   views.sort((a, b) => Number(b.isMe) - Number(a.isMe));
   return {
     chain,
     days: groupDays,
-    money: moneyTracked(c)
-      ? r.groupCheckins.filter((x) => x.status === "clean").length *
-        (c.dailyCost ?? 0)
-      : 0,
+    money: moneyTracked(c) ? r.groupCheckins.filter((x) => x.status === 'clean').length * (c.dailyCost ?? 0) : 0,
     members: views,
     othersDone: views.filter((v) => !v.isMe && v.checkedInToday),
   };

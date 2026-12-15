@@ -56,6 +56,10 @@ export interface RemoteInfo {
   /** Group milestone rows (user_id null), so cheers can point at them. */
   groupMilestoneIds?: Record<string, string>;
   cheersSent?: SentCheer[];
+  /** Friends you've nudged today (UTC day, one nudge a day each). */
+  nudgedToday?: string[];
+  /** People you've blocked: no cheers or nudges either way. */
+  blockedIds?: string[];
 }
 
 /**

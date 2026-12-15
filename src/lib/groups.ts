@@ -17,6 +17,8 @@ import {
   localChallenges,
   setRemoteChallenges,
   setRemoteHooks,
+  addBlocked,
+  addNudged,
   addSentCheers,
   setUserId,
 } from '@/store/store';
@@ -153,7 +155,11 @@ export async function syncGroups(): Promise<void> {
   const me = getState().userId;
   if (!me) return;
 
-  const { data: mine, error: e1 } = await supabase.from('challenge_members').select('challenge_id, reminder_time').eq('user_id', me).is('left_on', null);
+  const { data: mine, error: e1 } = await supabase
+    .from('challenge_members')
+    .select('challenge_id, reminder_time')
+    .eq('user_id', me)
+    .is('left_on', null);
   fail(e1);
   const ids = (mine ?? []).map((m) => m.challenge_id);
   if (ids.length === 0) {
@@ -173,7 +179,10 @@ export async function syncGroups(): Promise<void> {
   fail(myCheckins.error);
 
   const userIds = [...new Set((members.data ?? []).map((m) => m.user_id))];
-  const profiles = await supabase.from('profiles').select('id, display_name, avatar_emoji, timezone, allow_name_on_friend_cards').in('id', userIds);
+  const profiles = await supabase
+    .from('profiles')
+    .select('id, display_name, avatar_emoji, timezone, allow_name_on_friend_cards')
+    .in('id', userIds);
   fail(profiles.error);
   const profileById = new Map((profiles.data ?? []).map((p) => [p.id, p]));
 
@@ -182,7 +191,11 @@ export async function syncGroups(): Promise<void> {
   // Recent milestones (mine, friends' and the group's) and cheers I sent.
   const since = addDays(localDate(new Date(), deviceTimeZone()), -3);
   const [milestones, sent] = await Promise.all([
-    supabase.from('milestones').select('id, challenge_id, user_id, kind, value, reached_on').in('challenge_id', ids).gte('reached_on', since),
+    supabase
+      .from('milestones')
+      .select('id, challenge_id, user_id, kind, value, reached_on')
+      .in('challenge_id', ids)
+      .gte('reached_on', since),
     supabase
       .from('cheers')
       .select('challenge_id, to_user_id, milestone, kind, created_at')
@@ -192,6 +205,15 @@ export async function syncGroups(): Promise<void> {
   ]);
   fail(milestones.error);
   fail(sent.error);
+  const utcToday = new Date().toISOString().slice(0, 10);
+  const [nudged, blocks] = await Promise.all([
+    supabase.from('nudges').select('to_user_id').eq('from_user_id', me).eq('day', utcToday),
+    supabase.from('blocks').select('blocked_id').eq('blocker_id', me),
+  ]);
+  fail(nudged.error);
+  fail(blocks.error);
+  const nudgedToday = [...new Set((nudged.data ?? []).map((n) => n.to_user_id))];
+  const blockedIds = (blocks.data ?? []).map((b) => b.blocked_id);
 
   const reminderById = new Map((mine ?? []).map((m) => [m.challenge_id, fromTime(m.reminder_time)]));
   const existing = new Map(getState().challenges.map((c) => [c.id, c]));
@@ -223,10 +245,7 @@ export async function syncGroups(): Promise<void> {
       reminderMessage: old?.reminderMessage ?? null,
       // Your own chain counts from the day you joined, to the group's last day.
       startDate: myJoin > row.start_date ? myJoin : row.start_date,
-      lengthDays:
-        row.length_days == null
-          ? null
-          : Math.max(1, row.length_days - Math.max(0, diffDays(row.start_date, myJoin))),
+      lengthDays: row.length_days == null ? null : Math.max(1, row.length_days - Math.max(0, diffDays(row.start_date, myJoin))),
       dailyCost: row.daily_cost,
       moneyOn: old?.moneyOn ?? row.daily_cost != null,
       reminder: reminderById.get(row.id) ?? { hour: 21, minute: 0 },
@@ -255,9 +274,7 @@ export async function syncGroups(): Promise<void> {
             reachedOn: m.reached_on,
           })),
         groupMilestoneIds: Object.fromEntries(
-          (milestones.data ?? [])
-            .filter((m) => m.challenge_id === row.id && m.user_id == null)
-            .map((m) => [`${m.kind}:${m.value}`, m.id]),
+          (milestones.data ?? []).filter((m) => m.challenge_id === row.id && m.user_id == null).map((m) => [`${m.kind}:${m.value}`, m.id]),
         ),
         cheersSent: (sent.data ?? [])
           .filter((x) => x.challenge_id === row.id)
@@ -267,6 +284,8 @@ export async function syncGroups(): Promise<void> {
             kind: x.kind as CheerKind,
             sentOn: localDate(new Date(x.created_at), deviceTimeZone()),
           })),
+        nudgedToday,
+        blockedIds,
       },
     } satisfies Challenge;
   });
@@ -496,4 +515,45 @@ export async function sendCheer(c: Challenge, toUserIds: string[], kind: CheerKi
   }
   const ids = results.flatMap((r) => (r.data ? [r.data.id] : []));
   if (ids.length > 0) await supabase.functions.invoke('notify-cheer', { body: { cheerIds: ids } }).catch(() => {});
+}
+
+// ---------------------------------------------------------------------------
+// Nudges, blocking and reporting (brief, section 5b)
+// ---------------------------------------------------------------------------
+
+/** One quiet nudge a day to a friend who hasn't checked in yet. */
+export async function sendNudge(c: Challenge, toUserId: string): Promise<void> {
+  const me = getState().userId;
+  if (!me || !c.remote) return;
+  addNudged(c.id, toUserId);
+  const { data, error } = await supabase
+    .from('nudges')
+    .insert({ challenge_id: c.id, from_user_id: me, to_user_id: toUserId })
+    .select('id')
+    .single();
+  if (error?.code === '23505') return; // already nudged them today
+  if (error) {
+    syncGroups().catch(() => {});
+    throw new Error(error.message);
+  }
+  await supabase.functions.invoke('notify-nudge', { body: { nudgeId: data.id } }).catch(() => {});
+}
+
+export async function blockUser(userId: string): Promise<void> {
+  const me = getState().userId;
+  if (!me) return;
+  addBlocked(userId);
+  const { error } = await supabase.from('blocks').insert({ blocker_id: me, blocked_id: userId });
+  if (error && error.code !== '23505') throw new Error(error.message);
+}
+
+export type ReportReason = 'name_or_emoji' | 'harassment' | 'spam' | 'other';
+
+export async function reportUser(userId: string, challengeId: string | null, reason: ReportReason, details?: string) {
+  const me = getState().userId;
+  if (!me) return;
+  const { error } = await supabase
+    .from('reports')
+    .insert({ reporter_id: me, reported_id: userId, challenge_id: challengeId, reason, details: details?.slice(0, 500) || null });
+  fail(error);
 }
