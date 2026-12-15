@@ -3,6 +3,7 @@ import { View } from 'react-native';
 
 import { Chain } from '@/components/Chain';
 import { Body, Button, Heading, Muted, Num, Screen, Tag } from '@/components/ui';
+import { viewChallenge } from '@/lib/challengeView';
 import { habitWithout } from '@/lib/habits';
 import { formatMoney } from '@/lib/money';
 import { useAppState } from '@/store/store';
@@ -13,8 +14,15 @@ export default function Milestone() {
   const c = useColors();
   const { id, kind, value } = useLocalSearchParams<{ id: string; kind: string; value: string }>();
   const challenge = useAppState((s) => s.challenges.find((x) => x.id === id));
+  const isPro = useAppState((s) => s.settings.isPro);
   if (!challenge) return null;
   const n = Number(value);
+  // Pro: what finishing was worth, for you and the group (brief, section 6).
+  const v = viewChallenge(challenge, new Date());
+  const kept =
+    isPro && v.moneyTracked
+      ? { mine: v.money, group: v.group && v.group.members.length > 1 ? v.group.money : null }
+      : null;
   const without = habitWithout(challenge.habit, challenge.customLabel);
 
   const big = kind === 'money' ? formatMoney(n) : String(n);
@@ -45,6 +53,13 @@ export default function Milestone() {
         <Num style={{ fontSize: kind === 'money' ? 72 : 110, lineHeight: kind === 'money' ? 80 : 112, fontWeight: '900' }}>{big}</Num>
         <Heading style={{ fontSize: 26, marginTop: -6 }}>{line}</Heading>
         <Muted style={{ textAlign: 'center' }}>{sub}</Muted>
+        {kind === 'complete' && kept && (
+          <View style={{ alignItems: 'center', marginTop: 6 }} accessibilityRole="summary">
+            <Num style={{ fontSize: 34, lineHeight: 40, color: c.primary }}>{formatMoney(kept.mine)}</Num>
+            <Muted>kept, not spent</Muted>
+            {kept.group != null && <Muted style={{ marginTop: 4 }}>Your group kept {formatMoney(kept.group)} together.</Muted>}
+          </View>
+        )}
         <View
           style={{
             width: 250,

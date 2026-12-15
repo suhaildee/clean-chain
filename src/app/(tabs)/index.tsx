@@ -126,7 +126,7 @@ export default function Home() {
             </Card>
           )}
 
-          {main.c.moneyOn && main.c.dailyCost ? (
+          {isPro && main.moneyTracked ? (
             <Card style={{ flexDirection: 'row', alignItems: 'center' }}>
               <SymbolView name="banknote" tintColor={c.primary} size={24} />
               <Body style={{ flex: 1 }}>Money kept</Body>

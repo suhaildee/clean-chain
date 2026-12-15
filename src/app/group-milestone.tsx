@@ -9,7 +9,9 @@ import { Text, View } from 'react-native';
 import { Chain } from '@/components/Chain';
 import { CheerButtons } from '@/components/Cheers';
 import { Button, Heading, Muted, Num, Screen, Tag } from '@/components/ui';
+import { viewChallenge } from '@/lib/challengeView';
 import { habitWithout } from '@/lib/habits';
+import { formatMoney } from '@/lib/money';
 import { sendCheer } from '@/lib/groups';
 import { localDate } from '@/lib/dates';
 import { useAppState } from '@/store/store';
@@ -26,11 +28,14 @@ export default function GroupMilestone() {
   const c = useColors();
   const { id, kind, value } = useLocalSearchParams<{ id: string; kind: 'group_chain' | 'group_complete'; value: string }>();
   const challenge = useAppState((s) => s.challenges.find((x) => x.id === id));
+  const isPro = useAppState((s) => s.settings.isPro);
   if (!challenge?.remote) return null;
   const r = challenge.remote;
   const n = Number(value);
   const without = habitWithout(challenge.habit, challenge.customLabel);
   const others = r.members.filter((m) => !m.isMe);
+  const v = viewChallenge(challenge, new Date());
+  const groupKept = isPro && v.moneyTracked && v.group ? v.group.money : null;
   const milestoneId = r.groupMilestoneIds?.[`${kind}:${value}`] ?? null;
   const today = localDate(new Date(), challenge.timeZone);
   const sent =
@@ -69,6 +74,12 @@ export default function GroupMilestone() {
         <Muted style={{ textAlign: 'center' }}>
           {everyone(r.members.length)}, every day. No {without}.
         </Muted>
+        {kind === 'group_complete' && groupKept != null && (
+          <View style={{ alignItems: 'center' }}>
+            <Num style={{ fontSize: 34, lineHeight: 40, color: c.primary }}>{formatMoney(groupKept)}</Num>
+            <Muted>kept together, not spent</Muted>
+          </View>
+        )}
         <View style={{ marginVertical: 14 }}>
           <Chain links={Math.min(n, 10)} color={c.primary} max={10} align="center" />
         </View>

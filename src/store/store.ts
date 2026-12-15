@@ -16,7 +16,7 @@ import {
   resolveDays,
 } from '@/lib/chain';
 import { deviceTimeZone, localDate, LocalDate } from '@/lib/dates';
-import { HabitId } from '@/lib/habits';
+import { habitCosts, HabitId } from '@/lib/habits';
 
 import { AppState, Challenge, initialState, ReminderTime, SentCheer, Settings } from './types';
 
@@ -132,7 +132,11 @@ export function checkIn(challengeId: string, date: LocalDate, status: CheckinSta
     checkins: [...c.checkins.filter((x) => x.date !== date), { date, status }],
   };
   const after = daysFor(updated, now);
-  const reached = newMilestones(before, after, updated).filter(
+  const reached = newMilestones(before, after, {
+    ...updated,
+    // Money milestones are Pro, for habits that cost money.
+    moneyOn: updated.moneyOn && state.settings.isPro && habitCosts(updated.habit),
+  }).filter(
     (m) => !state.celebrated.includes(`${c.id}:${m.kind}:${m.value}`),
   );
   if (updated.remote && state.userId) {

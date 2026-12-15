@@ -13,9 +13,13 @@ import {
   totalCleanDays,
 } from './chain';
 import { addDays, localDate, LocalDate } from './dates';
-import { habitTitle } from './habits';
+import { habitCosts, habitTitle } from './habits';
 
 import type { Challenge } from '@/store/types';
+
+export function moneyTracked(c: Challenge): boolean {
+  return c.moneyOn && !!c.dailyCost && habitCosts(c.habit);
+}
 
 export interface ChallengeView {
   c: Challenge;
@@ -25,6 +29,8 @@ export interface ChallengeView {
   chain: number;
   longest: number;
   cleanDays: number;
+  /** Money kept is tracked: a habit that costs money, with a daily spend. Show it only to Pro. */
+  moneyTracked: boolean;
   money: number;
   dayNo: number;
   /** The challenge's full length (the group's, for groups). */
@@ -56,6 +62,8 @@ export interface GroupView {
   chain: number;
   /** The group's days, for group milestones. */
   days: Day[];
+  /** Money the whole group kept: everyone's clean days times the daily spend. */
+  money: number;
   members: MemberView[];
   /** Other members who've checked in today, for "Sara checked in. Your turn." */
   othersDone: MemberView[];
@@ -102,7 +110,11 @@ function viewGroup(c: Challenge, now: Date): GroupView | null {
     };
   });
   views.sort((a, b) => Number(b.isMe) - Number(a.isMe));
-  return { chain, days: groupDays, members: views, othersDone: views.filter((v) => !v.isMe && v.checkedInToday) };
+  return {
+    chain,
+    days: groupDays,
+    money: moneyTracked(c) ? r.groupCheckins.filter((x) => x.status === 'clean').length * (c.dailyCost ?? 0) : 0,
+    members: views, othersDone: views.filter((v) => !v.isMe && v.checkedInToday) };
 }
 
 export function viewChallenge(c: Challenge, now: Date): ChallengeView {
@@ -124,7 +136,8 @@ export function viewChallenge(c: Challenge, now: Date): ChallengeView {
     chain: currentChain(days),
     longest: longestChain(days),
     cleanDays: totalCleanDays(days),
-    money: c.moneyOn ? moneySaved(days, c.dailyCost) : 0,
+    moneyTracked: moneyTracked(c),
+    money: moneyTracked(c) ? moneySaved(days, c.dailyCost) : 0,
     dayNo: total ? Math.min(dayNo, total) : dayNo,
     total,
     left: daysLeft(start, total, today),

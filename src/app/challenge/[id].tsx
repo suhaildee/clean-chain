@@ -10,6 +10,7 @@ import { viewChallenge } from '@/lib/challengeView';
 import { shortLabel } from '@/lib/dates';
 import { config } from '@/config';
 import { inviteMessage, leaveGroup, updateGroupReminder } from '@/lib/groups';
+import { habitCosts, habitWithout } from '@/lib/habits';
 import { formatMoney } from '@/lib/money';
 import { useNow } from '@/lib/useNow';
 import { deleteChallenge, endChallenge, updateChallenge, useAppState } from '@/store/store';
@@ -161,8 +162,39 @@ export default function ChallengeDetail() {
       <Card style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
         <Stat label="Longest" value={String(v.longest)} />
         <Stat label="Clean days" value={String(v.cleanDays)} />
-        {challenge.moneyOn && challenge.dailyCost ? <Stat label="Money kept" value={formatMoney(v.money)} /> : null}
+        {isPro && v.moneyTracked ? <Stat label="You kept" value={formatMoney(v.money)} /> : null}
+        {isPro && v.moneyTracked && v.group && v.group.members.length > 1 ? (
+          <Stat label="Group kept" value={formatMoney(v.group.money)} />
+        ) : null}
       </Card>
+
+      {habitCosts(challenge.habit) && !(isPro && v.moneyTracked) ? (
+        isPro ? (
+          <Card style={{ gap: 8 }}>
+            <Body style={{ fontWeight: '600' }}>Track money kept</Body>
+            <Muted>What do you usually spend a day on {habitWithout(challenge.habit, challenge.customLabel)}?</Muted>
+            <TextInput
+              keyboardType="decimal-pad"
+              placeholder="0.00"
+              placeholderTextColor={c.muted}
+              accessibilityLabel="Daily spend"
+              onEndEditing={(e) => {
+                const n = parseFloat(e.nativeEvent.text.replace(',', '.'));
+                if (!isNaN(n) && n > 0 && n < 10000) updateChallenge(challenge.id, { dailyCost: Math.round(n * 100) / 100, moneyOn: true });
+              }}
+              style={{ color: c.text, fontSize: 22, fontWeight: '700', fontFamily: rounded }}
+            />
+          </Card>
+        ) : (
+          <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/paywall', params: { reason: 'money' } })}>
+            <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <SymbolView name="banknote" tintColor={c.primary} size={22} />
+              <Body style={{ flex: 1 }}>See the money you keep</Body>
+              <Tag>PRO</Tag>
+            </Card>
+          </Pressable>
+        )
+      ) : null}
 
       {challenge.why ? (
         <Card style={{ gap: 6 }}>

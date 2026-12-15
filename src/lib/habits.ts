@@ -9,19 +9,22 @@ export interface Habit {
   /** Short noun for copy: "30 days without added sugar". */
   without: string;
   symbol: SFSymbol;
-  /** Money saved on by default (brief, section 4). */
-  moneyByDefault: boolean;
+  /**
+   * The habit costs money, so Pro users can track money kept (brief, section 6).
+   * Off for habits with no price, like added sugar or social media.
+   */
+  costs: boolean;
   pro?: boolean;
 }
 
 /** In the order the brief asks for. */
 export const HABITS: Habit[] = [
-  { id: 'sugar', title: 'No added sugar', without: 'added sugar', symbol: 'birthday.cake', moneyByDefault: false },
-  { id: 'alcohol', title: 'No alcohol', without: 'alcohol', symbol: 'wineglass', moneyByDefault: true },
-  { id: 'junk', title: 'No junk food', without: 'junk food', symbol: 'takeoutbag.and.cup.and.straw', moneyByDefault: true },
-  { id: 'social', title: 'No social media', without: 'social media', symbol: 'iphone', moneyByDefault: false },
-  { id: 'vaping', title: 'No vaping or smoking', without: 'vaping or smoking', symbol: 'smoke', moneyByDefault: true },
-  { id: 'custom', title: 'Something else', without: '', symbol: 'pencil', moneyByDefault: false, pro: true },
+  { id: 'sugar', title: 'No added sugar', without: 'added sugar', symbol: 'birthday.cake', costs: false },
+  { id: 'alcohol', title: 'No alcohol', without: 'alcohol', symbol: 'wineglass', costs: true },
+  { id: 'junk', title: 'No junk food', without: 'junk food', symbol: 'takeoutbag.and.cup.and.straw', costs: true },
+  { id: 'social', title: 'No social media', without: 'social media', symbol: 'iphone', costs: false },
+  { id: 'vaping', title: 'No vaping or smoking', without: 'vaping or smoking', symbol: 'smoke', costs: true },
+  { id: 'custom', title: 'Something else', without: '', symbol: 'pencil', costs: true, pro: true },
 ];
 
 export function habitById(id: HabitId): Habit {
@@ -43,3 +46,8 @@ export const LENGTH_PRESETS = [7, 21, 30, 40] as const;
 export const CUSTOM_QUICK_PICKS = [14, 60, 90, 100, 365] as const;
 export const MIN_CUSTOM_DAYS = 2;
 export const MAX_CUSTOM_DAYS = 365;
+
+/** Money kept only applies to habits that cost money. */
+export function habitCosts(id: HabitId): boolean {
+  return habitById(id).costs;
+}

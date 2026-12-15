@@ -26,7 +26,7 @@ export function DraftProvider({ children }: { children: ReactNode }) {
   const [draft, setDraft] = useState<ChallengeDraft>(defaults);
   const update = (patch: Partial<ChallengeDraft>) => setDraft((d) => ({ ...d, ...patch }));
   const setHabit = (habit: HabitId) =>
-    setDraft((d) => ({ ...d, habit, moneyOn: habitById(habit).moneyByDefault, customLabel: habit === 'custom' ? d.customLabel : null }));
+    setDraft((d) => ({ ...d, habit, moneyOn: habitById(habit).costs, customLabel: habit === 'custom' ? d.customLabel : null }));
   return <Ctx.Provider value={{ draft, update, setHabit }}>{children}</Ctx.Provider>;
 }
 

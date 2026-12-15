@@ -9,6 +9,7 @@ import { endDate } from '@/lib/chain';
 import { addDays, deviceTimeZone, diffDays, localDate, longLabel, shortLabel } from '@/lib/dates';
 import { CUSTOM_QUICK_PICKS, LENGTH_PRESETS, MAX_CUSTOM_DAYS, MIN_CUSTOM_DAYS } from '@/lib/habits';
 import { useDraft } from '@/onboarding/draft';
+import { useAppState } from '@/store/store';
 import { useColors } from '@/theme';
 
 type Choice = (typeof LENGTH_PRESETS)[number] | 'open' | 'custom';
@@ -27,7 +28,9 @@ export default function Length() {
 
   const lengthDays = choice === 'open' ? null : choice === 'custom' ? customDays : choice;
   const end = endDate(today, lengthDays);
-  const moneyStep = draft.moneyOn;
+  // Money kept is Pro (brief, section 6).
+  const isPro = useAppState((s) => s.settings.isPro);
+  const moneyStep = draft.moneyOn && isPro;
 
   const pickEnd = (d: Date) => {
     const picked = localDate(d, deviceTimeZone());

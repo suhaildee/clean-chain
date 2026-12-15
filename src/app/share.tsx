@@ -52,6 +52,7 @@ export default function SharePicker() {
   const now = useNow();
   const params = useLocalSearchParams<{ id: string; kind?: Kind; value?: string }>();
   const challenge = useAppState((s) => s.challenges.find((x) => x.id === params.id));
+  const isPro = useAppState((s) => s.settings.isPro);
 
   const [format, setFormat] = useState<CardFormat>('story');
   const [showHabit, setShowHabit] = useState(true);
@@ -71,7 +72,7 @@ export default function SharePicker() {
   const friendNames = (v.group?.members ?? [])
     .filter((m) => !m.isMe && challenge.remote?.members.find((x) => x.userId === m.userId)?.allowNameOnCards)
     .map((m) => firstName(m.name));
-  const canMoney = kind !== 'money' && challenge.moneyOn && v.money > 0;
+  const canMoney = kind !== 'money' && isPro && v.moneyTracked && v.money > 0;
   const canFriends = friendNames.length > 0;
   const withFriends = showFriends && canFriends ? joinNames(friendNames) : null;
 

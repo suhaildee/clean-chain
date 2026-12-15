@@ -100,7 +100,7 @@ push_tokens       user_id, token, updated_at
 - **Group chain:** consecutive days when every member checked in clean. Shown on the challenge screen.
 - **Chain freeze (Pro only):** one freeze per 30 days. It turns a missed day into a protected day, and the chain continues.
 - **Slips stay private by default.** The group sees that you checked in, and that your chain reset if you slipped, but not the word "slipped". Users can change this in settings.
-- **Money saved:** on by default for alcohol, vaping/smoking and junk food. During setup the user enters what they usually spend per day, and they can skip that step. It's hidden for sugar, social media and custom habits unless the user turns it on.
+- **Money saved (Pro):** only for habits that cost money: alcohol, vaping/smoking, junk food and custom habits. Never for added sugar or social media. During setup a Pro user enters what they usually spend per day, and can skip that step. Free users see it as a Pro feature. When a challenge ends, the app shows how much the user kept and, for a group, how much the whole group kept (everyone's clean days times the daily spend).
 - Write unit tests for the chain logic, covering timezones, late check-ins, freezes, group chains and challenges that started mid-week.
 
 ---
@@ -111,7 +111,7 @@ push_tokens       user_id, token, updated_at
 2. **Pick your habit:** the presets in the order above.
 3. **Why are you doing this?** Optional free text, shown back to the user on hard days.
 4. **Challenge length:** 7, 21, 30, 40, open-ended, or Custom. Custom opens a picker with a day count (2 to 365, with quick picks like 14, 60, 90, 100 and 365) or an end date, and shows the start and end dates.
-5. **Daily cost:** only for habits with money saved on. The user can skip it.
+5. **Daily cost:** Pro only, and only for habits that cost money. The user can skip it.
 6. **Check-in time:** then ask for notification permission, explaining first why it matters.
 7. **Solo or with friends:** if "with friends", Sign in with Apple, then share the invite link.
 8. **Home:**
@@ -162,7 +162,7 @@ Sharing milestones is a core part of the app, not an extra. It's how people cele
 ### Milestones
 - **Personal:** days 3, 7, 14, 21, 30, 50, 100 and 365, plus finishing a challenge.
 - **Group:** the group chain reaching 7, 14, 30 and 100 days, and the whole group finishing a challenge.
-- **Money kept:** $50, $100, $250 and $500, only where money saved is on.
+- **Money kept (Pro):** $50, $100, $250 and $500, only where money saved is on.
 
 ### Screens
 1. **Milestone moment:** a big full-screen celebration ("30 days. A full chain.") with "Share your chain" as the main button and "Keep going" as the second.
@@ -202,7 +202,7 @@ Sharing needs `react-native-view-shot` (to render the card as an image) and `exp
 Prices are set below the competition on purpose. For reference: I Am Sober Plus is $39.99 a year, QUITTR is $9.99 a month, WeQuit is $6.99 a month or $25.99 a year, and streakmate is $3.99 a month or $29.99 a year.
 
 **Free:**
-- 1 group (or solo challenge) at a time, including a group you join through an invite
+- 1 solo challenge plus 1 group at the same time. A group you join through an invite counts as your group.
 - Up to 3 people in that group, including you
 - Personal chain and the basic group chain
 
@@ -211,7 +211,8 @@ Prices are set below the competition on purpose. For reference: I Am Sober Plus 
 - Up to 20 people in each group
 - Custom habits
 - Chain freezes
-- Stats (longest chain, total clean days, money saved)
+- Money saved, for habits that cost money (alcohol, smoking or vaping, junk food, custom), with the total you and your group kept when a challenge ends
+- Stats (longest chain, total clean days)
 - Custom reminder messages
 - Alternate app icons
 
@@ -225,7 +226,7 @@ Prices are set below the competition on purpose. For reference: I Am Sober Plus 
 
 **When the paywall shows:**
 - At the end of onboarding, with a soft "Skip for now" option and the yearly plan highlighted
-- When a free user tries to start a second challenge, or join a second group
+- When a free user tries to start a second solo challenge, or start or join a second group
 - When a free user tries to add a 4th member to a group
 - When a free user taps a Pro feature
 
@@ -334,7 +335,7 @@ At the end of each week, give me a short summary of what's done, what's left and
 - **Colours, font and logo idea:** section 5
 - **Prices:** $2.99 a month, $14.99 a year with a 7-day trial, or $29.99 lifetime
 - **Preset order:** sugar, alcohol, junk food, social media, vaping/smoking, then custom
-- **Money saved:** on by default only for alcohol, vaping/smoking and junk food
+- **Money saved:** Pro only, and only for habits that cost money (alcohol, vaping/smoking, junk food, custom). Dee, Dec 15 2026
 - **Milestone sharing:** a core v1 feature (section 5a)
 
 ### Still for Suhail to confirm before launch
