@@ -2,7 +2,7 @@ import { DatePicker, Host } from '@expo/ui/swift-ui';
 import { datePickerStyle, tint } from '@expo/ui/swift-ui/modifiers';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ActionSheetIOS, Alert, Pressable, Share, Text, TextInput, View } from 'react-native';
+import { ActionSheetIOS, Alert, Pressable, Share, Switch, Text, TextInput, View } from 'react-native';
 
 import { Chain } from '@/components/Chain';
 import { Body, Button, Card, Muted, Num, ProgressBar, Row, Screen, Tag, Title } from '@/components/ui';
@@ -17,6 +17,7 @@ import {
   removeMember,
   reportUser,
   sendNudge,
+  setEveningMessage,
   updateGroupReminder,
   type ReportReason,
 } from '@/lib/groups';
@@ -416,6 +417,34 @@ export default function ChallengeDetail() {
             <Tag>PRO</Tag>
           </Pressable>
         )}
+        <Row style={{ justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: c.border, paddingTop: 12 }}>
+          <View style={{ flex: 1 }}>
+            <Body style={{ fontWeight: '600' }}>Evening reminder</Body>
+            <Muted style={{ fontSize: 13 }}>Only if today isn&apos;t answered yet. Set its time in Settings.</Muted>
+          </View>
+          <Switch
+            value={challenge.eveningOn !== false}
+            onValueChange={(v) => updateChallenge(challenge.id, { eveningOn: v })}
+            trackColor={{ true: c.primary }}
+            accessibilityLabel="Evening reminder for this challenge"
+          />
+        </Row>
+        {challenge.remote && isOwner && challenge.eveningOn !== false && (
+          <TextInput
+            defaultValue={challenge.remote.eveningMessage ?? ''}
+            placeholder="Evening words for your group (optional)"
+            placeholderTextColor={c.muted}
+            maxLength={80}
+            onEndEditing={(e) =>
+              setEveningMessage(challenge, e.nativeEvent.text).catch((err) => Alert.alert('That didn’t work', (err as Error).message))
+            }
+            accessibilityLabel="Evening reminder message for the whole group"
+            style={{ color: c.text, fontSize: 16, paddingTop: 4 }}
+          />
+        )}
+        {challenge.remote && !isOwner && challenge.remote.eveningMessage ? (
+          <Muted style={{ fontSize: 13 }}>From your group: “{challenge.remote.eveningMessage}”</Muted>
+        ) : null}
       </Card>
 
       {!isActive(challenge) && v.cleanDays > 0 ? (

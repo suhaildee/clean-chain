@@ -253,7 +253,7 @@ export function applyFreeze(challengeId: string, date: LocalDate, now = new Date
 
 export function updateChallenge(
   challengeId: string,
-  patch: Partial<Pick<Challenge, 'reminder' | 'reminderMessage' | 'why' | 'dailyCost' | 'moneyOn'>>,
+  patch: Partial<Pick<Challenge, 'reminder' | 'reminderMessage' | 'why' | 'dailyCost' | 'moneyOn' | 'eveningOn'>>,
 ) {
   set({
     ...state,

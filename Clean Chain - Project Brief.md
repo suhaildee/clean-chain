@@ -214,7 +214,7 @@ Dee approved these on Dec 15 2026. Group slips keep working as in section 4.
 - **Travel:** days follow the phone's current local date and time zone, so travelling never creates a double or a missing day.
 - **Pause (Pro):** pause a challenge for up to 7 days in a row. Paused days don't count and don't break the chain. Not available for group challenges.
 - **Reminders:** the daily reminder is skipped on days you've already checked in.
-- **Evening reminder (Dee, Dec 16 2026):** a second reminder at 9:30 PM (at least an hour after the normal one, never after 11 PM), only if today isn't answered yet. Calm copy: "Your 23-day chain is waiting. No rush. You can answer until noon tomorrow." It can be turned off in Settings.
+- **Evening reminder (Dee, Dec 16 2026):** a second reminder, only if today isn't answered yet. It's personal, not set per group, because members can live in different time zones: each person picks their own time in Settings (default 9:30 PM) and can turn it on or off for each challenge or group on its page. It never comes before that day's normal reminder. Calm copy: "Your 23-day chain is waiting. No rush. You can answer until noon tomorrow." A group's creator can write the group's own evening words (up to 80 characters), used when that group is the only one waiting.
 
 ### After a challenge
 - **Finish screen:** when a fixed-length challenge ends: "Go again" (same habit and length, starting today), "Extend" (add days) and "New challenge".

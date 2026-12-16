@@ -56,6 +56,8 @@ export interface RemoteInfo {
   /** Group milestone rows (user_id null), so cheers can point at them. */
   groupMilestoneIds?: Record<string, string>;
   cheersSent?: SentCheer[];
+  /** The creator's words for this group's evening reminder. */
+  eveningMessage?: string | null;
   /** Friends you've nudged today (UTC day, one nudge a day each). */
   nudgedToday?: string[];
   /** People you've blocked: no cheers or nudges either way. */
@@ -90,6 +92,8 @@ export interface Challenge {
   endedAt: string | null;
   /** The finish screen has been shown for this challenge. */
   finishSeen?: boolean;
+  /** Evening reminder for this challenge. On unless turned off (kept on the phone). */
+  eveningOn?: boolean;
   remote?: RemoteInfo | null;
 }
 
@@ -105,6 +109,8 @@ export interface Settings {
   reviewAsked?: boolean;
   /** A second, late reminder while today is unanswered. On unless turned off. */
   eveningReminder?: boolean;
+  /** Your own time for the evening reminder. Default 9:30 PM. */
+  eveningTime?: { hour: number; minute: number };
   /** Joined through a friend's invite on a new account: sees the 14-day trial. */
   referred?: boolean;
   /** Your progress toward free months for inviting friends. */

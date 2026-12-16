@@ -24,6 +24,7 @@ export type Database = {
           created_at: string;
           custom_label: string | null;
           daily_cost: number | null;
+          evening_message: string | null;
           habit_type: string;
           id: string;
           invite_code: string;
@@ -35,6 +36,7 @@ export type Database = {
           created_at?: string;
           custom_label?: string | null;
           daily_cost?: number | null;
+          evening_message?: string | null;
           habit_type: string;
           id?: string;
           invite_code?: string;
@@ -45,6 +47,7 @@ export type Database = {
         Update: {
           custom_label?: string | null;
           daily_cost?: number | null;
+          evening_message?: string | null;
           habit_type?: string;
           length_days?: number | null;
           start_date?: string;

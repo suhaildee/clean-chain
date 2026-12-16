@@ -15,11 +15,9 @@ const DAYS_AHEAD = 7;
 
 /**
  * The evening reminder (brief, section 4): one gentle nudge late in the day,
- * only while today is still unanswered. Never earlier than an hour after the
- * day's normal reminder.
+ * only while today is still unanswered, at a time each person picks.
  */
-const EVENING = { hour: 21, minute: 30 };
-const EVENING_LATEST = { hour: 23, minute: 0 };
+export const EVENING = { hour: 21, minute: 30 };
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -79,28 +77,32 @@ export async function rescheduleReminders(): Promise<void> {
       entry.messages.push(state.settings.isPro ? c.reminderMessage?.trim() || null : null);
       byTime.set(key, entry);
     }
-    // Evening reminder: today (or that day) still has an unanswered challenge.
-    if (state.settings.eveningReminder !== false && byTime.size > 0) {
-      const latest = [...byTime.values()].reduce((a, b) => (b.t.hour * 60 + b.t.minute > a.hour * 60 + a.minute ? b.t : a), {
-        hour: 0,
-        minute: 0,
-      });
-      const mins = Math.min(
-        Math.max(EVENING.hour * 60 + EVENING.minute, latest.hour * 60 + latest.minute + 60),
-        EVENING_LATEST.hour * 60 + EVENING_LATEST.minute,
+    // Evening reminder, at your own time, for challenges that still need
+    // that day's answer and have it switched on. Never before the day's
+    // normal reminder for those challenges.
+    if (state.settings.eveningReminder !== false) {
+      const pending = active.filter(
+        (c) =>
+          c.eveningOn !== false &&
+          !c.checkins.some((x) => x.date === date) &&
+          !isPaused(date, c.pauses) &&
+          date >= c.startDate &&
+          (endDate(c.startDate, c.lengthDays) ?? date) >= date,
       );
+      const t = state.settings.eveningTime ?? EVENING;
+      const mins = t.hour * 60 + t.minute;
+      const latestNormal = Math.max(-1, ...pending.map((c) => c.reminder.hour * 60 + c.reminder.minute));
       const [y, m, d] = date.split('-').map(Number);
-      const when = new Date(y, m - 1, d, Math.floor(mins / 60), mins % 60, 0, 0);
-      if (when > now && mins > latest.hour * 60 + latest.minute) {
+      const when = new Date(y, m - 1, d, t.hour, t.minute, 0, 0);
+      if (pending.length > 0 && when > now && mins > latestNormal) {
         // Today we know the chain; later days we don't yet, so no number.
-        const chain =
-          offset === 0
-            ? Math.max(0, ...active.filter((c) => !c.checkins.some((x) => x.date === date)).map((c) => viewChallenge(c, now).chain))
-            : 0;
+        const chain = offset === 0 ? Math.max(0, ...pending.map((c) => viewChallenge(c, now).chain)) : 0;
+        // A group's own words, when it's the only one waiting.
+        const groupWords = pending.length === 1 ? pending[0].remote?.eveningMessage?.trim() || null : null;
         await Notifications.scheduleNotificationAsync({
           content: {
             title: chain > 1 ? `Your ${chain}-day chain is waiting` : "Today's link is still open",
-            body: 'No rush. You can answer until noon tomorrow.',
+            body: groupWords ?? 'No rush. You can answer until noon tomorrow.',
           },
           trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: when, channelId: 'checkin' },
         });

@@ -244,6 +244,7 @@ export async function syncGroups(): Promise<void> {
       why: old?.why ?? null, // kept on the phone only
       reminderMessage: old?.reminderMessage ?? null,
       finishSeen: old?.finishSeen,
+      eveningOn: old?.eveningOn,
       // Your own chain counts from the day you joined, to the group's last day.
       startDate: myJoin > row.start_date ? myJoin : row.start_date,
       lengthDays: row.length_days == null ? null : Math.max(1, row.length_days - Math.max(0, diffDays(row.start_date, myJoin))),
@@ -287,6 +288,7 @@ export async function syncGroups(): Promise<void> {
           })),
         nudgedToday,
         blockedIds,
+        eveningMessage: row.evening_message,
       },
     } satisfies Challenge;
   });
@@ -564,6 +566,17 @@ export async function extendGroup(c: Challenge, moreDays: number | null): Promis
   if (!c.remote) return;
   const length = moreDays == null || c.remote.lengthDays == null ? null : c.remote.lengthDays + moreDays;
   const { error } = await supabase.from('challenges').update({ length_days: length }).eq('id', c.id);
+  fail(error);
+  await syncGroups();
+}
+
+/** The creator sets the words of the group's evening reminder (null = default). */
+export async function setEveningMessage(c: Challenge, message: string | null): Promise<void> {
+  if (!c.remote) return;
+  const { error } = await supabase
+    .from('challenges')
+    .update({ evening_message: message?.trim().slice(0, 80) || null })
+    .eq('id', c.id);
   fail(error);
   await syncGroups();
 }

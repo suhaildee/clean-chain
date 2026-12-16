@@ -1,3 +1,5 @@
+import { DatePicker, Host } from '@expo/ui/swift-ui';
+import { datePickerStyle, tint } from '@expo/ui/swift-ui/modifiers';
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { SymbolView, type SFSymbol } from 'expo-symbols';
@@ -11,6 +13,7 @@ import { exportMyData } from '@/lib/exportData';
 import { deleteAccount, updateProfile } from '@/lib/groups';
 import { purchasesConfigured, restore } from '@/lib/purchases';
 import { setDisplayName, updateSettings, useAppState } from '@/store/store';
+import { EVENING } from '@/lib/reminders';
 import { useColors } from '@/theme';
 
 export default function Settings() {
@@ -41,6 +44,10 @@ export default function Settings() {
         },
       ],
     );
+
+  const evening = settings.eveningTime ?? EVENING;
+  const eveningDate = new Date();
+  eveningDate.setHours(evening.hour, evening.minute, 0, 0);
 
   return (
     <Screen edges={['top']}>
@@ -107,9 +114,21 @@ export default function Settings() {
             accessibilityLabel="Evening reminder"
           />
         </Item>
+        {settings.remindersOn && settings.eveningReminder !== false && (
+          <Item icon="clock" label="Evening reminder time">
+            <Host matchContents>
+              <DatePicker
+                selection={eveningDate}
+                displayedComponents={['hourAndMinute']}
+                onDateChange={(d) => updateSettings({ eveningTime: { hour: d.getHours(), minute: d.getMinutes() } })}
+                modifiers={[datePickerStyle('compact'), tint(c.primary)]}
+              />
+            </Host>
+          </Item>
+        )}
         <Muted style={{ fontSize: 13, paddingHorizontal: 4 }}>
-          Change each challenge&apos;s check-in time from its page. The evening reminder comes at 9:30 PM, only if today isn&apos;t answered
-          yet.
+          Change each challenge&apos;s check-in time from its page. The evening reminder only comes if today isn&apos;t answered yet, and
+          you can turn it off for any challenge or group on its page.
         </Muted>
       </Section>
 
