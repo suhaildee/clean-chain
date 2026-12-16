@@ -7,8 +7,8 @@
  * - Yesterday can still be checked in until 12:00 noon today. After that an
  *   unanswered day is "missed".
  * - Personal chain: consecutive clean days. A slipped or missed day resets it.
- * - Chain freeze (Pro): at most one per 30 days. It turns a missed day into a
- *   protected day. A protected day keeps the chain going but adds no link.
+ * - Streak freezes (Pro): one is earned for every 7 clean days, up to 3 held. Spending one turns a missed day into a protected day,
+ *   which keeps the chain going but adds no link.
  * - Group chain: consecutive days on which every member who had joined by that
  *   day checked in clean (or had that day protected by a freeze).
  * - A day that can still be answered is "pending": it neither adds to nor
@@ -59,7 +59,8 @@ export interface Day {
 }
 
 export const LATE_CHECKIN_CUTOFF_HOUR = 12;
-export const FREEZE_COOLDOWN_DAYS = 30;
+/** Clean days that earn one streak freeze. */
+export const CLEAN_DAYS_PER_FREEZE = 7;
 
 /** The last day of a challenge, or null when it is open-ended. */
 export function endDate(startDate: LocalDate, lengthDays: number | null): LocalDate | null {
@@ -78,9 +79,7 @@ export function daysLeft(startDate: LocalDate, lengthDays: number | null, today:
 }
 
 /** The dates a person may check in for right now. Most recent first. */
-export function answerableDates(
-  input: Pick<ChainInput, 'startDate' | 'lengthDays' | 'timeZone' | 'now' | 'pauses'>,
-): LocalDate[] {
+export function answerableDates(input: Pick<ChainInput, 'startDate' | 'lengthDays' | 'timeZone' | 'now' | 'pauses'>): LocalDate[] {
   const { date: today, hour } = zonedParts(input.now, input.timeZone);
   const end = endDate(input.startDate, input.lengthDays);
   const candidates = [today];
@@ -153,21 +152,24 @@ export function moneySaved(days: Day[], dailyCost: number | null | undefined): n
 }
 
 /**
- * Whether a freeze can protect `date`: the day must be missed and no other
- * freeze may have been used in the 30 days before it.
+ * Streak freezes ready to spend: one per 7 clean days, minus those used, never
+ * more than `cap` at a time.
  */
-export function canFreeze(days: Day[], freezes: LocalDate[], date: LocalDate): boolean {
-  const day = days.find((d) => d.date === date);
-  if (!day || day.state !== 'missed') return false;
-  return freezes.every((f) => Math.abs(diffDays(f, date)) >= FREEZE_COOLDOWN_DAYS);
+export function freezesAvailable(days: Day[], freezes: LocalDate[], cap: number): number {
+  const earned = Math.floor(totalCleanDays(days) / CLEAN_DAYS_PER_FREEZE);
+  return Math.max(0, Math.min(cap, earned - freezes.length));
 }
 
-/** Date on which the next freeze becomes available, or null if one is free now. */
-export function nextFreezeDate(freezes: LocalDate[], today: LocalDate): LocalDate | null {
-  if (freezes.length === 0) return null;
-  const latest = freezes.reduce((a, b) => (a > b ? a : b));
-  const available = addDays(latest, FREEZE_COOLDOWN_DAYS);
-  return available <= today ? null : available;
+/** Clean days still needed for the next freeze. */
+export function cleanDaysToNextFreeze(days: Day[]): number {
+  return CLEAN_DAYS_PER_FREEZE - (totalCleanDays(days) % CLEAN_DAYS_PER_FREEZE);
+}
+
+/** Whether a freeze can protect `date`: the day must be missed and a freeze ready. */
+export function canFreeze(days: Day[], freezes: LocalDate[], date: LocalDate, cap: number): boolean {
+  const day = days.find((d) => d.date === date);
+  if (!day || day.state !== 'missed') return false;
+  return freezesAvailable(days, freezes, cap) > 0;
 }
 
 export interface GroupMember {
@@ -212,9 +214,7 @@ export function resolveGroupDays(input: GroupInput): Day[] {
 
   // The group's days run up to the latest "today" among members, so a member
   // ahead in time doesn't wait for one behind.
-  const lastDates = perMember
-    .map((m) => [...m.map.keys()].pop())
-    .filter((d): d is LocalDate => !!d);
+  const lastDates = perMember.map((m) => [...m.map.keys()].pop()).filter((d): d is LocalDate => !!d);
   if (lastDates.length === 0) return [];
   const last = lastDates.reduce((a, b) => (a > b ? a : b));
 
@@ -241,10 +241,7 @@ export const PERSONAL_MILESTONES = [3, 7, 14, 21, 30, 50, 100, 365] as const;
 export const GROUP_MILESTONES = [7, 14, 30, 100] as const;
 export const MONEY_MILESTONES = [50, 100, 250, 500] as const;
 
-export type Milestone =
-  | { kind: 'chain'; value: number }
-  | { kind: 'complete'; value: number }
-  | { kind: 'money'; value: number };
+export type Milestone = { kind: 'chain'; value: number } | { kind: 'complete'; value: number } | { kind: 'money'; value: number };
 
 export type GroupMilestone = { kind: 'group_chain' | 'group_complete'; value: number };
 
@@ -258,11 +255,7 @@ export function groupMilestonesNow(days: Day[], lengthDays: number | null): Grou
   const out: GroupMilestone[] = [];
   const chain = currentChain(days);
   for (const m of GROUP_MILESTONES) if (chain >= m) out.push({ kind: 'group_chain', value: m });
-  if (
-    lengthDays != null &&
-    days.length === lengthDays &&
-    days.every((d) => d.state === 'clean' || d.state === 'frozen')
-  ) {
+  if (lengthDays != null && days.length === lengthDays && days.every((d) => d.state === 'clean' || d.state === 'frozen')) {
     out.push({ kind: 'group_complete', value: lengthDays });
   }
   return out.reverse();
@@ -283,8 +276,7 @@ export function newMilestones(
   for (const m of PERSONAL_MILESTONES) if (c0 < m && c1 >= m) out.push({ kind: 'chain', value: m });
 
   if (opts.lengthDays != null) {
-    const done = (days: Day[]) =>
-      days.length === opts.lengthDays && days.every((d) => d.state !== 'pending');
+    const done = (days: Day[]) => days.length === opts.lengthDays && days.every((d) => d.state !== 'pending');
     if (!done(before) && done(after)) out.push({ kind: 'complete', value: opts.lengthDays });
   }
 

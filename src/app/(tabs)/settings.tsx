@@ -98,7 +98,19 @@ export default function Settings() {
             accessibilityLabel="Daily reminder"
           />
         </Item>
-        <Muted style={{ fontSize: 13, paddingHorizontal: 4 }}>Change each challenge&apos;s check-in time from its page.</Muted>
+        <Item icon="moon" label="Evening reminder">
+          <Switch
+            value={settings.remindersOn && settings.eveningReminder !== false}
+            disabled={!settings.remindersOn}
+            onValueChange={(v) => updateSettings({ eveningReminder: v })}
+            trackColor={{ true: c.primary }}
+            accessibilityLabel="Evening reminder"
+          />
+        </Item>
+        <Muted style={{ fontSize: 13, paddingHorizontal: 4 }}>
+          Change each challenge&apos;s check-in time from its page. The evening reminder comes at 9:30 PM, only if today isn&apos;t answered
+          yet.
+        </Muted>
       </Section>
 
       <Section title="Privacy">

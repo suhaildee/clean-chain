@@ -2,10 +2,12 @@
 import {
   answerableDates,
   canFreeze,
+  cleanDaysToNextFreeze,
   currentChain,
   dayNumber,
   daysLeft,
   Day,
+  freezesAvailable,
   longestChain,
   moneySaved,
   resolveDays,
@@ -15,7 +17,13 @@ import {
 import { addDays, localDate, LocalDate } from './dates';
 import { habitCosts, habitTitle } from './habits';
 
+import { config } from '@/config';
 import type { Challenge } from '@/store/types';
+
+/** How many streak freezes someone can hold at once. */
+export function freezeCap(isPro: boolean): number {
+  return isPro ? config.pro.maxFreezes : config.free.maxFreezes;
+}
 
 export function moneyTracked(c: Challenge): boolean {
   return c.moneyOn && !!c.dailyCost && habitCosts(c.habit);
@@ -41,6 +49,10 @@ export interface ChallengeView {
   todayAnswered: boolean;
   /** Yesterday, if it was missed and a freeze could protect it. */
   freezable: LocalDate | null;
+  /** Yesterday, if it was missed (for the Pro freeze card free users see). */
+  missedYesterday: LocalDate | null;
+  /** Streak freezes ready to spend, and clean days until the next one. */
+  freezes: { available: number; cap: number; nextIn: number };
   /** 0 to 1 through the challenge (0 when open-ended). */
   progress: number;
   group: GroupView | null;
@@ -134,7 +146,7 @@ function viewGroup(c: Challenge, now: Date): GroupView | null {
   };
 }
 
-export function viewChallenge(c: Challenge, now: Date): ChallengeView {
+export function viewChallenge(c: Challenge, now: Date, isPro = false): ChallengeView {
   const today = localDate(now, c.timeZone);
   const days = resolveDays({ ...c, now });
   const answered = new Set(c.checkins.map((x) => x.date));
@@ -160,7 +172,13 @@ export function viewChallenge(c: Challenge, now: Date): ChallengeView {
     left: daysLeft(start, total, today),
     toAnswer,
     todayAnswered: answered.has(today),
-    freezable: canFreeze(days, c.freezes, yesterday) ? yesterday : null,
+    freezable: canFreeze(days, c.freezes, yesterday, freezeCap(isPro)) ? yesterday : null,
+    missedYesterday: days.find((d) => d.date === yesterday)?.state === 'missed' ? yesterday : null,
+    freezes: {
+      available: freezesAvailable(days, c.freezes, freezeCap(isPro)),
+      cap: freezeCap(isPro),
+      nextIn: cleanDaysToNextFreeze(days),
+    },
     progress: total ? Math.min(1, dayNo / total) : 0,
     group: viewGroup(c, now),
   };

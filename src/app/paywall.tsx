@@ -31,7 +31,7 @@ const FEATURES: { icon: SFSymbol; text: string }[] = [
   { icon: 'infinity', text: 'As many groups and challenges as you like' },
   { icon: 'person.3', text: `Up to ${config.pro.maxGroupMembers} people in each group` },
   { icon: 'pencil', text: 'Custom habits' },
-  { icon: 'snowflake', text: 'Chain freezes, one every 30 days' },
+  { icon: 'snowflake', text: 'Streak freezes: earn one every 7 clean days' },
   { icon: 'pause.circle', text: 'Pause a challenge for up to 7 days' },
   { icon: 'banknote', text: 'Money kept, for you and your group' },
   { icon: 'chart.bar', text: 'Stats: longest chain and clean days' },

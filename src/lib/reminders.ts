@@ -6,11 +6,20 @@ import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 
 import { endDate, isPaused } from '@/lib/chain';
+import { viewChallenge } from '@/lib/challengeView';
 import { addDays, deviceTimeZone, localDate } from '@/lib/dates';
 import { activeChallenges, getState } from '@/store/store';
 
 /** Reminders are scheduled a week ahead and refreshed whenever the app opens. */
 const DAYS_AHEAD = 7;
+
+/**
+ * The evening reminder (brief, section 4): one gentle nudge late in the day,
+ * only while today is still unanswered. Never earlier than an hour after the
+ * day's normal reminder.
+ */
+const EVENING = { hour: 21, minute: 30 };
+const EVENING_LATEST = { hour: 23, minute: 0 };
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -69,6 +78,33 @@ export async function rescheduleReminders(): Promise<void> {
       const entry = byTime.get(key) ?? { t: c.reminder, messages: [] };
       entry.messages.push(state.settings.isPro ? c.reminderMessage?.trim() || null : null);
       byTime.set(key, entry);
+    }
+    // Evening reminder: today (or that day) still has an unanswered challenge.
+    if (state.settings.eveningReminder !== false && byTime.size > 0) {
+      const latest = [...byTime.values()].reduce((a, b) => (b.t.hour * 60 + b.t.minute > a.hour * 60 + a.minute ? b.t : a), {
+        hour: 0,
+        minute: 0,
+      });
+      const mins = Math.min(
+        Math.max(EVENING.hour * 60 + EVENING.minute, latest.hour * 60 + latest.minute + 60),
+        EVENING_LATEST.hour * 60 + EVENING_LATEST.minute,
+      );
+      const [y, m, d] = date.split('-').map(Number);
+      const when = new Date(y, m - 1, d, Math.floor(mins / 60), mins % 60, 0, 0);
+      if (when > now && mins > latest.hour * 60 + latest.minute) {
+        // Today we know the chain; later days we don't yet, so no number.
+        const chain =
+          offset === 0
+            ? Math.max(0, ...active.filter((c) => !c.checkins.some((x) => x.date === date)).map((c) => viewChallenge(c, now).chain))
+            : 0;
+        await Notifications.scheduleNotificationAsync({
+          content: {
+            title: chain > 1 ? `Your ${chain}-day chain is waiting` : "Today's link is still open",
+            body: 'No rush. You can answer until noon tomorrow.',
+          },
+          trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: when, channelId: 'checkin' },
+        });
+      }
     }
     for (const { t, messages } of byTime.values()) {
       const [y, m, d] = date.split('-').map(Number);

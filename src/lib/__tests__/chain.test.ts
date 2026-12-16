@@ -14,7 +14,8 @@ import {
   longestChain,
   moneySaved,
   newMilestones,
-  nextFreezeDate,
+  cleanDaysToNextFreeze,
+  freezesAvailable,
   resolveDays,
   resolveGroupDays,
   totalCleanDays,
@@ -120,7 +121,7 @@ describe('late check-in', () => {
     expect(currentChain(days)).toBe(0);
   });
 
-  test('noon is judged in the user\'s own timezone', () => {
+  test("noon is judged in the user's own timezone", () => {
     // 16:00 UTC is 11:00 in New York (still open) and 01:00 next day in Tokyo.
     const now = new Date('2026-12-06T16:00:00Z');
     expect(answerableDates({ ...base, timeZone: NY, now })).toEqual(['2026-12-06', '2026-12-05']);
@@ -150,25 +151,39 @@ describe('chain freeze', () => {
     expect(longestChain(days)).toBe(5);
   });
 
-  test('only missed days can be frozen, once per 30 days', () => {
-    const days = resolveDays({ ...base, now, checkins });
-    expect(canFreeze(days, [], '2026-12-03')).toBe(true);
-    expect(canFreeze(days, [], '2026-12-02')).toBe(false); // clean, not missed
-    expect(canFreeze(days, ['2026-11-10'], '2026-12-03')).toBe(false); // 23 days apart
-    expect(canFreeze(days, ['2026-11-03'], '2026-12-03')).toBe(true); // 30 days apart
+  test('one freeze earned per 7 clean days, up to the cap', () => {
+    const week = clean('2026-11-24', '2026-11-25', '2026-11-26', '2026-11-27', '2026-11-28', '2026-11-29', '2026-11-30');
+    const d6 = resolveDays({ ...base, startDate: '2026-11-24', now, checkins: week.slice(0, 6) });
+    expect(freezesAvailable(d6, [], 2)).toBe(0);
+    expect(cleanDaysToNextFreeze(d6)).toBe(1);
+    const days = resolveDays({ ...base, startDate: '2026-11-24', now, checkins: [...week, ...checkins] });
+    // 12 clean days: one freeze earned.
+    expect(freezesAvailable(days, [], 2)).toBe(1);
+    expect(freezesAvailable(days, [], 0)).toBe(0);
+    expect(cleanDaysToNextFreeze(days)).toBe(2);
   });
 
-  test('next freeze date', () => {
-    expect(nextFreezeDate([], '2026-12-06')).toBeNull();
-    expect(nextFreezeDate(['2026-12-03'], '2026-12-06')).toBe('2027-01-02');
-    expect(nextFreezeDate(['2026-11-01'], '2026-12-06')).toBeNull();
+  test('only missed days can be frozen, and only with a freeze ready', () => {
+    const week = clean('2026-11-24', '2026-11-25', '2026-11-26', '2026-11-27', '2026-11-28', '2026-11-29', '2026-11-30');
+    const days = resolveDays({ ...base, startDate: '2026-11-24', now, checkins: [...week, ...checkins] });
+    expect(canFreeze(days, [], '2026-12-03', 2)).toBe(true);
+    expect(canFreeze(days, [], '2026-12-02', 2)).toBe(false); // clean, not missed
+    expect(canFreeze(days, ['2026-11-20'], '2026-12-03', 2)).toBe(false); // already spent
+    const early = resolveDays({ ...base, now, checkins });
+    expect(canFreeze(early, [], '2026-12-03', 2)).toBe(false); // only 5 clean days
   });
 });
 
 describe('money saved', () => {
   test('clean days times daily cost', () => {
     const now = new Date('2026-12-06T20:00:00Z');
-    const days = resolveDays({ startDate: '2026-12-01', lengthDays: null, timeZone: LDN, now, checkins: cleanRange('2026-12-01', '2026-12-05') });
+    const days = resolveDays({
+      startDate: '2026-12-01',
+      lengthDays: null,
+      timeZone: LDN,
+      now,
+      checkins: cleanRange('2026-12-01', '2026-12-05'),
+    });
     expect(moneySaved(days, 8.5)).toBe(42.5);
     expect(moneySaved(days, null)).toBe(0);
   });
@@ -181,7 +196,15 @@ describe('group chain', () => {
     const now = new Date('2026-12-06T20:00:00Z');
     const members = [
       { joinedOn: start, timeZone: LDN, checkins: cleanRange(start, '2026-12-06') },
-      { joinedOn: start, timeZone: LDN, checkins: [...cleanRange(start, '2026-12-02'), { date: '2026-12-03', status: 'slipped' as const }, ...cleanRange('2026-12-04', '2026-12-06')] },
+      {
+        joinedOn: start,
+        timeZone: LDN,
+        checkins: [
+          ...cleanRange(start, '2026-12-02'),
+          { date: '2026-12-03', status: 'slipped' as const },
+          ...cleanRange('2026-12-04', '2026-12-06'),
+        ],
+      },
     ];
     expect(groupChain({ startDate: start, lengthDays: 30, members, now })).toBe(3);
   });

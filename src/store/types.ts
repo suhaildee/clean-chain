@@ -103,6 +103,8 @@ export interface Settings {
   adultConfirmed?: boolean;
   /** The App Store rating prompt has been asked for (once ever). */
   reviewAsked?: boolean;
+  /** A second, late reminder while today is unanswered. On unless turned off. */
+  eveningReminder?: boolean;
   /** Joined through a friend's invite on a new account: sees the 14-day trial. */
   referred?: boolean;
   /** Your progress toward free months for inviting friends. */

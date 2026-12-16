@@ -28,7 +28,10 @@ export default function Home() {
   const name = useAppState((s) => s.displayName);
   const isPro = useAppState((s) => s.settings.isPro);
 
-  const views = useMemo(() => challenges.filter((x) => isActive(x, now)).map((x) => viewChallenge(x, now)), [challenges, now]);
+  const views = useMemo(
+    () => challenges.filter((x) => isActive(x, now)).map((x) => viewChallenge(x, now, isPro)),
+    [challenges, now, isPro],
+  );
   // Ask about the challenge that still needs an answer first.
   const main = views.find((v) => v.toAnswer.length > 0) ?? views[0];
 
@@ -107,7 +110,7 @@ export default function Home() {
             </Row>
           </Card>
 
-          {main.freezable && (
+          {(main.freezable || (!isPro && main.missedYesterday)) && (
             <Card style={{ gap: 10 }}>
               <Row>
                 <View
@@ -121,19 +124,40 @@ export default function Home() {
                   }}>
                   <SymbolView name="snowflake" tintColor={c.primary} size={22} />
                 </View>
-                <Body style={{ flex: 1, fontWeight: '600' }}>Missed yesterday?</Body>
+                <Body style={{ flex: 1, fontWeight: '600' }}>Missed yesterday? That happens.</Body>
                 {!isPro && <Tag>PRO</Tag>}
               </Row>
-              <Muted>A chain freeze protects one missed day, so your chain keeps going. One freeze every 30 days.</Muted>
+              {isPro ? (
+                <Muted>
+                  You have {main.freezes.available} streak {main.freezes.available === 1 ? 'freeze' : 'freezes'}. Use one to cover yesterday
+                  and your chain keeps going.
+                </Muted>
+              ) : (
+                <Muted>With Pro you earn a streak freeze every 7 clean days. One can cover a missed day so your chain keeps going.</Muted>
+              )}
               <Button
                 kind="secondary"
-                title="Use a freeze"
-                onPress={() => {
-                  if (!isPro) router.push({ pathname: '/paywall', params: { reason: 'freeze' } });
-                  else applyFreeze(main.c.id, main.freezable!, now);
-                }}
+                title={isPro ? 'Use a freeze' : 'See Pro'}
+                icon="snowflake"
+                onPress={() =>
+                  isPro ? applyFreeze(main.c.id, main.freezable!, now) : router.push({ pathname: '/paywall', params: { reason: 'freeze' } })
+                }
               />
             </Card>
+          )}
+
+          {isPro && (
+            <Row style={{ gap: 8, paddingHorizontal: 4 }}>
+              <SymbolView name="snowflake" tintColor={c.muted} size={16} />
+              <Muted style={{ fontSize: 14, flex: 1 }}>
+                {main.freezes.available > 0
+                  ? `${main.freezes.available} streak ${main.freezes.available === 1 ? 'freeze' : 'freezes'} ready`
+                  : 'No streak freezes yet'}
+                {main.freezes.available < main.freezes.cap
+                  ? ` · next in ${main.freezes.nextIn} clean ${main.freezes.nextIn === 1 ? 'day' : 'days'}`
+                  : " · that's the most you can hold"}
+              </Muted>
+            </Row>
           )}
 
           {isPro && main.moneyTracked ? (

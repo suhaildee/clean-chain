@@ -30,8 +30,12 @@ export const config = {
   /** Brief, section 6: free is one solo challenge plus one group (joined ones too) of up to 3 people. */
   free: {
     maxGroupMembers: 3,
+    /** Streak freezes are Pro only (Dee, Dec 16 2026). */
+    maxFreezes: 0,
   },
   pro: {
     maxGroupMembers: 20,
+    /** One earned per 7 clean days, up to this many held at once. */
+    maxFreezes: 3,
   },
 } as const;

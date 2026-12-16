@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
 
 import { Chain } from '@/components/Chain';
+import { bigMilestoneLine, Celebration, isBigMilestone } from '@/components/Celebration';
 import { UndoButton } from '@/components/UndoButton';
 import { Body, Button, Heading, Muted, Num, Screen, Tag } from '@/components/ui';
 import { viewChallenge } from '@/lib/challengeView';
@@ -25,7 +26,17 @@ export default function Milestone() {
   const without = habitWithout(challenge.habit, challenge.customLabel);
 
   const big = kind === 'money' ? formatMoney(n) : String(n);
-  const line = kind === 'money' ? 'kept, not spent.' : kind === 'complete' ? 'days. A full chain.' : n === 1 ? 'day.' : 'days in a row.';
+  const bigOne = isBigMilestone(kind, n);
+  const line =
+    kind === 'money'
+      ? 'kept, not spent.'
+      : kind === 'complete'
+        ? 'days. A full chain.'
+        : bigOne
+          ? bigMilestoneLine(n)
+          : n === 1
+            ? 'day.'
+            : 'days in a row.';
   const sub =
     kind === 'money'
       ? `Money you'd have spent on ${without}.`
@@ -56,7 +67,10 @@ export default function Milestone() {
       }>
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10 }}>
         <Tag>MILESTONE</Tag>
-        <Num style={{ fontSize: kind === 'money' ? 72 : 110, lineHeight: kind === 'money' ? 80 : 112, fontWeight: '900' }}>{big}</Num>
+        <View style={{ alignItems: 'center', justifyContent: 'center' }}>
+          {(bigOne || kind === 'complete') && <Celebration />}
+          <Num style={{ fontSize: kind === 'money' ? 72 : 110, lineHeight: kind === 'money' ? 80 : 112, fontWeight: '900' }}>{big}</Num>
+        </View>
         <Heading style={{ fontSize: 26, marginTop: -6 }}>{line}</Heading>
         <Muted style={{ textAlign: 'center' }}>{sub}</Muted>
         {kind === 'complete' && kept && (

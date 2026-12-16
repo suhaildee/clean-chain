@@ -18,6 +18,7 @@ import {
   newMilestones,
   resolveDays,
 } from '@/lib/chain';
+import { config } from '@/config';
 import { addDays, deviceTimeZone, localDate, LocalDate } from '@/lib/dates';
 import { habitCosts, HabitId } from '@/lib/habits';
 
@@ -239,8 +240,9 @@ export function followDeviceTimeZone(): boolean {
 
 export function applyFreeze(challengeId: string, date: LocalDate, now = new Date()): boolean {
   const c = state.challenges.find((x) => x.id === challengeId);
-  if (!c || !state.settings.isPro) return false;
-  if (!canFreeze(daysFor(c, now), c.freezes, date)) return false;
+  if (!c) return false;
+  const cap = state.settings.isPro ? config.pro.maxFreezes : config.free.maxFreezes;
+  if (!canFreeze(daysFor(c, now), c.freezes, date, cap)) return false;
   set({
     ...state,
     challenges: state.challenges.map((x) => (x.id === c.id ? { ...x, freezes: [...x.freezes, date] } : x)),

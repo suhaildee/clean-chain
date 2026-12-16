@@ -99,7 +99,7 @@ push_tokens       user_id, token, updated_at
 - **Late check-in:** you can check in for yesterday until 12:00 noon today. After that, the day is marked "missed".
 - **Personal chain:** consecutive "clean" days. A "slipped" day resets it to 0, and a "missed" day resets it too.
 - **Group chain:** consecutive days when every member checked in clean. Shown on the challenge screen.
-- **Chain freeze (Pro only):** one freeze per 30 days. It turns a missed day into a protected day, and the chain continues.
+- **Streak freeze (Pro only, Dee, Dec 16 2026):** Pro earns one freeze for every 7 clean days in a challenge, and can hold up to 3 at a time. Spending one turns a missed day into a protected day, and the chain continues. Free users who miss a day see a gentle card that Pro can cover it. Home shows Pro users how many freezes are ready and how many clean days until the next.
 - **Slips stay private by default.** The group sees that you checked in, and that your chain reset if you slipped, but not the word "slipped". Users can change this in settings.
 - **Money saved (Pro):** only for habits that cost money: alcohol, vaping/smoking, junk food and custom habits. Never for added sugar or social media. During setup a Pro user enters what they usually spend per day, and can skip that step. Free users see it as a Pro feature. When a challenge ends, the app shows how much the user kept and, for a group, how much the whole group kept (everyone's clean days times the daily spend).
 - Write unit tests for the chain logic, covering timezones, late check-ins, freezes, group chains and challenges that started mid-week.
@@ -161,7 +161,7 @@ Never use red for slips. The app shouldn't feel like it's scolding anyone.
 Sharing milestones is a core part of the app, not an extra. It's how people celebrate, how friends hold each other up, and how the app spreads. Every shared card is a quiet invite.
 
 ### Milestones
-- **Personal:** days 3, 7, 14, 21, 30, 50, 100 and 365, plus finishing a challenge.
+- **Personal:** days 3, 7, 14, 21, 30, 50, 100 and 365, plus finishing a challenge. Days 7, 30, 100 and 365 (and finishing) get the full celebration: chain links burst out from the number and settle, with a calm line ("One whole week.", "A whole month.", "A hundred days.", "A full year."). Reduce Motion shows a soft glow instead.
 - **Group:** the group chain reaching 7, 14, 30 and 100 days, and the whole group finishing a challenge.
 - **Money kept (Pro):** $50, $100, $250 and $500, only where money saved is on.
 
@@ -214,6 +214,7 @@ Dee approved these on Dec 15 2026. Group slips keep working as in section 4.
 - **Travel:** days follow the phone's current local date and time zone, so travelling never creates a double or a missing day.
 - **Pause (Pro):** pause a challenge for up to 7 days in a row. Paused days don't count and don't break the chain. Not available for group challenges.
 - **Reminders:** the daily reminder is skipped on days you've already checked in.
+- **Evening reminder (Dee, Dec 16 2026):** a second reminder at 9:30 PM (at least an hour after the normal one, never after 11 PM), only if today isn't answered yet. Calm copy: "Your 23-day chain is waiting. No rush. You can answer until noon tomorrow." It can be turned off in Settings.
 
 ### After a challenge
 - **Finish screen:** when a fixed-length challenge ends: "Go again" (same habit and length, starting today), "Extend" (add days) and "New challenge".
