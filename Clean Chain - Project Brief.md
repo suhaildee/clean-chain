@@ -17,7 +17,7 @@ Each clean day adds a link to your chain. Everyone in the challenge can see each
 The difference from I Am Sober and similar apps is that this one is built for groups, not people tracking alone. Accountability to people you know does the work. Invites are also how the app spreads.
 
 ### Who it's for
-Adults who want to cut out sugar, alcohol, junk food, vaping, social media or a habit they pick themselves, especially around Dry January, Lent, Ramadan or a personal reset. Most will be casual users rather than people in recovery.
+Adults who want to cut out sugar, alcohol, junk food, smoking, vaping, social media or a habit they pick themselves, especially around Dry January, Lent, Ramadan or a personal reset. Most will be casual users rather than people in recovery.
 
 ### How the app works, day to day
 1. You create or join a challenge.
@@ -40,7 +40,8 @@ The whole check-in should take under 5 seconds.
   2. No alcohol
   3. No junk food
   4. No social media
-  5. No vaping/smoking
+  5. No smoking
+  6. No vaping (smoking and vaping are separate habits, Dee, Dec 17 2026. Older "No vaping or smoking" challenges keep working.)
   6. Custom habit
 - Challenge lengths: 7, 21, 30, 40 days, open-ended, or a custom length (any number from 2 to 365 days, or an end date)
 - Daily check-in: one tap, either "Clean today" or "I slipped"
@@ -101,7 +102,7 @@ push_tokens       user_id, token, updated_at
 - **Group chain:** consecutive days when every member checked in clean. Shown on the challenge screen.
 - **Streak freeze (Pro only, Dee, Dec 16 2026):** Pro earns one freeze for every 7 clean days in a challenge, and can hold up to 3 at a time. Spending one turns a missed day into a protected day, and the chain continues. Free users who miss a day see a gentle card that Pro can cover it. Home shows Pro users how many freezes are ready and how many clean days until the next.
 - **Slips stay private by default.** The group sees that you checked in, and that your chain reset if you slipped, but not the word "slipped". Users can change this in settings.
-- **Money saved (Pro):** only for habits that cost money: alcohol, vaping/smoking, junk food and custom habits. Never for added sugar or social media. During setup a Pro user enters what they usually spend per day, and can skip that step. Free users see it as a Pro feature. When a challenge ends, the app shows how much the user kept and, for a group, how much the whole group kept (everyone's clean days times the daily spend).
+- **Money saved (Pro):** only for habits that cost money: alcohol, smoking, vaping, junk food and custom habits. Never for added sugar or social media. During setup a Pro user enters what they usually spend per day, week or month (Dee, Dec 17 2026: a vape is often bought weekly or monthly, cigarettes daily), and can skip that step. Vaping and alcohol start on Week, smoking and the rest on Day. The app turns it into a daily amount (a month is 30.44 days) and shows it back in the period the user chose. It can be changed later on the challenge screen. Free users see it as a Pro feature. When a challenge ends, the app shows how much the user kept and, for a group, how much the whole group kept (everyone's clean days times the daily spend).
 - Write unit tests for the chain logic, covering timezones, late check-ins, freezes, group chains and challenges that started mid-week.
 
 ---
@@ -224,7 +225,7 @@ Dee approved these on Dec 15 2026. Group slips keep working as in section 4.
 ### Account and trust
 - **Block and report:** from a member's row in a group. Blocking stops their cheers and nudges reaching you. Reports go to Sifr for review.
 - **Export:** Settings can export all of your data as a JSON file.
-- **18+:** choosing the alcohol or vaping/smoking preset asks the user to confirm they're 18 or older.
+- **18+:** choosing the alcohol, smoking or vaping preset asks the user to confirm they're 18 or older.
 
 ### Growth
 - **Referrals (Dee, Dec 15 2026):**
@@ -255,7 +256,7 @@ Prices are set below the competition on purpose. For reference: I Am Sober Plus 
 - Up to 20 people in each group
 - Custom habits
 - Chain freezes
-- Money saved, for habits that cost money (alcohol, smoking or vaping, junk food, custom), with the total you and your group kept when a challenge ends
+- Money saved, for habits that cost money (alcohol, smoking, vaping, junk food, custom), with the total you and your group kept when a challenge ends
 - Stats (longest chain, total clean days)
 - Custom reminder messages
 - Alternate app icons
@@ -378,8 +379,8 @@ At the end of each week, give me a short summary of what's done, what's left and
 - **Name:** Clean Chain
 - **Colours, font and logo idea:** section 5
 - **Prices:** $2.99 a month, $14.99 a year with a 7-day trial, or $29.99 lifetime
-- **Preset order:** sugar, alcohol, junk food, social media, vaping/smoking, then custom
-- **Money saved:** Pro only, and only for habits that cost money (alcohol, vaping/smoking, junk food, custom). Dee, Dec 15 2026
+- **Preset order:** sugar, alcohol, junk food, social media, smoking, vaping, then custom (smoking and vaping split, Dee, Dec 17 2026)
+- **Money saved:** Pro only, and only for habits that cost money (alcohol, smoking, vaping, junk food, custom), entered per day, week or month. Dee, Dec 15 and 17 2026
 - **Milestone sharing:** a core v1 feature (section 5a)
 
 ### Still for Suhail to confirm before launch

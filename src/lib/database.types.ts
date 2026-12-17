@@ -15,8 +15,22 @@ export type Database = {
     Tables: {
       challenge_members: {
         Row: { challenge_id: string; joined_at: string; joined_on: string; left_on: string | null; reminder_time: string; user_id: string };
-        Insert: { challenge_id: string; joined_at?: string; joined_on: string; left_on?: string | null; reminder_time?: string; user_id: string };
-        Update: { challenge_id?: string; joined_at?: string; joined_on?: string; left_on?: string | null; reminder_time?: string; user_id?: string };
+        Insert: {
+          challenge_id: string;
+          joined_at?: string;
+          joined_on: string;
+          left_on?: string | null;
+          reminder_time?: string;
+          user_id: string;
+        };
+        Update: {
+          challenge_id?: string;
+          joined_at?: string;
+          joined_on?: string;
+          left_on?: string | null;
+          reminder_time?: string;
+          user_id?: string;
+        };
         Relationships: Rel[];
       };
       challenges: {
@@ -73,13 +87,29 @@ export type Database = {
         Relationships: Rel[];
       };
       reports: {
-        Row: { challenge_id: string | null; created_at: string; details: string | null; id: string; reason: string; reported_id: string | null; reporter_id: string };
+        Row: {
+          challenge_id: string | null;
+          created_at: string;
+          details: string | null;
+          id: string;
+          reason: string;
+          reported_id: string | null;
+          reporter_id: string;
+        };
         Insert: { challenge_id?: string | null; details?: string | null; reason: string; reported_id?: string | null; reporter_id: string };
         Update: Record<string, never>;
         Relationships: Rel[];
       };
       cheers: {
-        Row: { challenge_id: string; created_at: string; from_user_id: string; id: string; kind: string; milestone: string | null; to_user_id: string };
+        Row: {
+          challenge_id: string;
+          created_at: string;
+          from_user_id: string;
+          id: string;
+          kind: string;
+          milestone: string | null;
+          to_user_id: string;
+        };
         Insert: { challenge_id: string; from_user_id: string; kind: string; milestone?: string | null; to_user_id: string };
         Update: Record<string, never>;
         Relationships: Rel[];
@@ -91,7 +121,15 @@ export type Database = {
         Relationships: Rel[];
       };
       milestones: {
-        Row: { challenge_id: string; created_at: string; id: string; kind: string; reached_on: string; user_id: string | null; value: number };
+        Row: {
+          challenge_id: string;
+          created_at: string;
+          id: string;
+          kind: string;
+          reached_on: string;
+          user_id: string | null;
+          value: number;
+        };
         Insert: { challenge_id: string; kind: string; reached_on: string; user_id?: string | null; value: number };
         Update: Record<string, never>;
         Relationships: Rel[];

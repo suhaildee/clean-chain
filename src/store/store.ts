@@ -20,7 +20,7 @@ import {
 } from '@/lib/chain';
 import { config } from '@/config';
 import { addDays, deviceTimeZone, localDate, LocalDate } from '@/lib/dates';
-import { habitCosts, HabitId } from '@/lib/habits';
+import { habitCosts, HabitId, SpendPeriod } from '@/lib/habits';
 
 import { AppState, Challenge, initialState, ReminderTime, SentCheer, Settings } from './types';
 
@@ -84,6 +84,7 @@ export interface ChallengeDraft {
   why: string | null;
   lengthDays: number | null;
   dailyCost: number | null;
+  spendPeriod?: SpendPeriod;
   moneyOn: boolean;
   reminder: ReminderTime;
 }
@@ -253,7 +254,7 @@ export function applyFreeze(challengeId: string, date: LocalDate, now = new Date
 
 export function updateChallenge(
   challengeId: string,
-  patch: Partial<Pick<Challenge, 'reminder' | 'reminderMessage' | 'why' | 'dailyCost' | 'moneyOn' | 'eveningOn'>>,
+  patch: Partial<Pick<Challenge, 'reminder' | 'reminderMessage' | 'why' | 'dailyCost' | 'spendPeriod' | 'moneyOn' | 'eveningOn'>>,
 ) {
   set({
     ...state,
@@ -298,6 +299,7 @@ export function draftFrom(c: Challenge): ChallengeDraft {
     why: c.why,
     lengthDays: c.remote ? c.remote.lengthDays : c.lengthDays,
     dailyCost: c.dailyCost,
+    spendPeriod: c.spendPeriod,
     moneyOn: c.moneyOn,
     reminder: c.reminder,
   };

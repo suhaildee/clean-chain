@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { ActionSheetIOS, Alert, Pressable, Share, Switch, Text, TextInput, View } from 'react-native';
 
 import { Chain } from '@/components/Chain';
+import { AmountField, parseAmount, PeriodPicker } from '@/components/SpendInput';
 import { Body, Button, Card, Muted, Num, ProgressBar, Row, Screen, Tag } from '@/components/ui';
 import { endDate, MAX_PAUSE_DAYS } from '@/lib/chain';
 import { viewChallenge } from '@/lib/challengeView';
@@ -21,10 +22,11 @@ import {
   updateGroupReminder,
   type ReportReason,
 } from '@/lib/groups';
-import { habitCosts, habitWithout } from '@/lib/habits';
-import { formatMoney } from '@/lib/money';
+import { defaultSpendPeriod, habitCosts, habitWithout, type SpendPeriod } from '@/lib/habits';
+import { formatMoney, fromPerDay, perDay } from '@/lib/money';
 import { useNow } from '@/lib/useNow';
 import { currentPause, deleteChallenge, endChallenge, endPause, isActive, startPause, updateChallenge, useAppState } from '@/store/store';
+import type { Challenge } from '@/store/types';
 import { SymbolView } from 'expo-symbols';
 import { rounded, useColors } from '@/theme';
 
@@ -315,44 +317,7 @@ export default function ChallengeDetail() {
 
       {habitCosts(challenge.habit) ? (
         isPro ? (
-          <Card style={{ gap: 10 }}>
-            <Body style={{ fontWeight: '600' }}>{v.moneyTracked ? 'Daily spend' : 'Track money kept'}</Body>
-            <Muted>
-              {v.moneyTracked
-                ? `What you used to spend a day on ${habitWithout(challenge.habit, challenge.customLabel)}. Change it any time.`
-                : `What do you usually spend a day on ${habitWithout(challenge.habit, challenge.customLabel)}?`}
-            </Muted>
-            <Row
-              style={{
-                borderWidth: 1.5,
-                borderColor: c.borderStrong,
-                borderRadius: 14,
-                paddingHorizontal: 14,
-                height: 54,
-                gap: 6,
-              }}>
-              <SymbolView name="banknote" tintColor={c.muted} size={20} />
-              <TextInput
-                key={String(challenge.dailyCost ?? '')}
-                keyboardType="decimal-pad"
-                placeholder="e.g. 12.00"
-                placeholderTextColor={c.muted}
-                defaultValue={v.moneyTracked && challenge.dailyCost ? challenge.dailyCost.toFixed(2) : ''}
-                accessibilityLabel="Daily spend"
-                returnKeyType="done"
-                onEndEditing={(e) => {
-                  const n = parseFloat(e.nativeEvent.text.replace(',', '.'));
-                  if (!isNaN(n) && n > 0 && n < 10000)
-                    updateChallenge(challenge.id, {
-                      dailyCost: Math.round(n * 100) / 100,
-                      moneyOn: true,
-                    });
-                }}
-                style={{ flex: 1, color: c.text, fontSize: 20, fontWeight: '700', fontFamily: rounded }}
-              />
-              <Muted style={{ fontSize: 15 }}>a day</Muted>
-            </Row>
-          </Card>
+          <SpendCard challenge={challenge} tracked={v.moneyTracked} />
         ) : (
           <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/paywall', params: { reason: 'money' } })}>
             <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -581,6 +546,31 @@ function Legend({ color, label }: { color: string; label: string }) {
 }
 
 /** Pro: pause a solo challenge for up to 7 days (brief, section 5b). */
+/** Pro: what the habit costs, by day, week or month. Saved when the field loses focus or the period changes. */
+function SpendCard({ challenge, tracked }: { challenge: Challenge; tracked: boolean }) {
+  const [period, setPeriod] = useState<SpendPeriod>(challenge.spendPeriod ?? defaultSpendPeriod(challenge.habit));
+  const [text, setText] = useState(tracked && challenge.dailyCost ? String(fromPerDay(challenge.dailyCost, period)) : '');
+  const save = (t: string, p: SpendPeriod) => {
+    const amount = parseAmount(t);
+    if (amount != null) updateChallenge(challenge.id, { dailyCost: perDay(amount, p), spendPeriod: p, moneyOn: true });
+  };
+  const without = habitWithout(challenge.habit, challenge.customLabel);
+  return (
+    <Card style={{ gap: 10 }}>
+      <Body style={{ fontWeight: '600' }}>{tracked ? 'What it cost you' : 'Track money kept'}</Body>
+      <Muted>{tracked ? `What you used to spend on ${without}. Change it any time.` : `What do you usually spend on ${without}?`}</Muted>
+      <PeriodPicker
+        value={period}
+        onChange={(p) => {
+          setPeriod(p);
+          save(text, p);
+        }}
+      />
+      <AmountField value={text} onChangeText={setText} onEndEditing={(t) => save(t, period)} period={period} />
+    </Card>
+  );
+}
+
 function PauseCard({ challengeId, isPro }: { challengeId: string; isPro: boolean }) {
   const c = useColors();
   const challenge = useAppState((s) => s.challenges.find((x) => x.id === challengeId));

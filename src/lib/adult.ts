@@ -3,9 +3,9 @@ import { Alert } from 'react-native';
 import type { HabitId } from '@/lib/habits';
 import { getState, updateSettings } from '@/store/store';
 
-/** Alcohol and vaping are for adults (brief, section 5b). */
+/** Alcohol, smoking and vaping are for adults (brief, section 5b). */
 export function needsAdult(habit: HabitId | null | undefined): boolean {
-  return habit === 'alcohol' || habit === 'vaping';
+  return habit === 'alcohol' || habit === 'smoking' || habit === 'vape' || habit === 'vaping';
 }
 
 /**
@@ -17,7 +17,7 @@ export function confirmAdult(habit: HabitId | null | undefined, onYes: () => voi
     onYes();
     return;
   }
-  Alert.alert('Are you 18 or older?', 'Challenges about alcohol and vaping are for adults.', [
+  Alert.alert('Are you 18 or older?', 'Challenges about alcohol, smoking and vaping are for adults.', [
     {
       text: 'No',
       style: 'cancel',

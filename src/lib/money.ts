@@ -1,3 +1,20 @@
+import type { SpendPeriod } from './habits';
+
+/** Average days in each spend period. A month is a year's average month. */
+export const PERIOD_DAYS: Record<SpendPeriod, number> = { day: 1, week: 7, month: 365.25 / 12 };
+
+/** What a spend of `amount` per `period` is per day, to 4 decimal places. */
+export function perDay(amount: number, period: SpendPeriod): number {
+  return Math.round((amount / PERIOD_DAYS[period]) * 10000) / 10000;
+}
+
+/** Turns a daily amount back into the period the user typed it in. */
+export function fromPerDay(daily: number, period: SpendPeriod): number {
+  return Math.round(daily * PERIOD_DAYS[period] * 100) / 100;
+}
+
+export const PERIOD_LABEL: Record<SpendPeriod, string> = { day: 'a day', week: 'a week', month: 'a month' };
+
 /** Money in the phone's own currency. Amounts are whatever the user typed. */
 export function formatMoney(amount: number): string {
   const currency = currencyCode();

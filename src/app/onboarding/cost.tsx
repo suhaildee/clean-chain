@@ -1,19 +1,20 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { TextInput, View } from 'react-native';
+import { View } from 'react-native';
 
-import { Body, Button, Card, Muted, Num, Row, Screen, Steps, Title } from '@/components/ui';
-import { habitWithout } from '@/lib/habits';
-import { formatMoney } from '@/lib/money';
+import { AmountField, parseAmount, PeriodPicker } from '@/components/SpendInput';
+import { Body, Button, Card, Num, Screen, Steps, Title } from '@/components/ui';
+import { defaultSpendPeriod, habitWithout, type SpendPeriod } from '@/lib/habits';
+import { formatMoney, fromPerDay, perDay } from '@/lib/money';
 import { useDraft } from '@/onboarding/draft';
 import { useColors } from '@/theme';
 
-export default function DailyCost() {
+export default function Spend() {
   const c = useColors();
   const { draft, update } = useDraft();
-  const [text, setText] = useState(draft.dailyCost ? String(draft.dailyCost) : '');
-  const value = parseFloat(text.replace(',', '.'));
-  const valid = !isNaN(value) && value > 0 && value < 10000;
+  const [period, setPeriod] = useState<SpendPeriod>(draft.spendPeriod ?? defaultSpendPeriod(draft.habit));
+  const [text, setText] = useState(draft.dailyCost ? String(fromPerDay(draft.dailyCost, period)) : '');
+  const amount = parseAmount(text);
   const days = draft.lengthDays ?? 30;
 
   return (
@@ -22,9 +23,10 @@ export default function DailyCost() {
         <>
           <Button
             title="Continue"
-            disabled={!valid}
+            disabled={amount == null}
             onPress={() => {
-              update({ dailyCost: Math.round(value * 100) / 100 });
+              if (amount == null) return;
+              update({ dailyCost: perDay(amount, period), spendPeriod: period });
               router.push('/onboarding/time');
             }}
           />
@@ -32,7 +34,7 @@ export default function DailyCost() {
             kind="ghost"
             title="Skip"
             onPress={() => {
-              update({ dailyCost: null, moneyOn: false });
+              update({ dailyCost: null, spendPeriod: undefined, moneyOn: false });
               router.push('/onboarding/time');
             }}
           />
@@ -40,27 +42,16 @@ export default function DailyCost() {
       }>
       <View style={{ height: 40 }} />
       <Steps at={4} of={6} />
-      <Title>What do you usually spend a day?</Title>
-      <Body>On {habitWithout(draft.habit, draft.customLabel)}. We&apos;ll show you the money you keep.</Body>
-      <Card>
-        <Row style={{ justifyContent: 'center' }}>
-          <TextInput
-            autoFocus
-            value={text}
-            onChangeText={setText}
-            keyboardType="decimal-pad"
-            placeholder="0"
-            placeholderTextColor={c.muted}
-            accessibilityLabel="Daily spend"
-            style={{ fontSize: 52, fontWeight: '800', color: c.text, minWidth: 120, textAlign: 'center', fontFamily: 'ui-rounded' }}
-          />
-        </Row>
-        <Muted style={{ textAlign: 'center' }}>per day, on average</Muted>
-      </Card>
-      {valid && (
+      <Title>What do you usually spend?</Title>
+      <Body>
+        On {habitWithout(draft.habit, draft.customLabel)}. Pick whatever is easiest to answer, and we&apos;ll show you the money you keep.
+      </Body>
+      <PeriodPicker value={period} onChange={setPeriod} />
+      <AmountField autoFocus big value={text} onChangeText={setText} period={period} />
+      {amount != null && (
         <Card style={{ backgroundColor: c.tint, flexDirection: 'row', alignItems: 'center' }}>
           <Body style={{ flex: 1 }}>Over {days} days, that&apos;s</Body>
-          <Num style={{ fontSize: 24, color: c.primary }}>{formatMoney(value * days)}</Num>
+          <Num style={{ fontSize: 24, color: c.primary }}>{formatMoney(Math.round(perDay(amount, period) * days * 100) / 100)}</Num>
         </Card>
       )}
     </Screen>

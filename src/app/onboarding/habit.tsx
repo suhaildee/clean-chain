@@ -3,7 +3,7 @@ import { Pressable, Text, TextInput, View } from 'react-native';
 
 import { Button, Muted, Option, Screen, Steps, Tag, Title } from '@/components/ui';
 import { confirmAdult } from '@/lib/adult';
-import { HABITS } from '@/lib/habits';
+import { PICKER_HABITS } from '@/lib/habits';
 import { useDraft } from '@/onboarding/draft';
 import { useAppState } from '@/store/store';
 import { useColors } from '@/theme';
@@ -39,7 +39,7 @@ export default function PickHabit() {
       <Steps at={1} of={6} />
       <Title>What are you giving up?</Title>
       <View style={{ gap: 10 }} accessibilityRole="radiogroup">
-        {HABITS.map((h) => (
+        {PICKER_HABITS.map((h) => (
           <Option
             key={h.id}
             title={h.title}

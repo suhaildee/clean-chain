@@ -248,7 +248,12 @@ export async function syncGroups(): Promise<void> {
       // Your own chain counts from the day you joined, to the group's last day.
       startDate: myJoin > row.start_date ? myJoin : row.start_date,
       lengthDays: row.length_days == null ? null : Math.max(1, row.length_days - Math.max(0, diffDays(row.start_date, myJoin))),
-      dailyCost: row.daily_cost,
+      // The server keeps cents; keep the phone's finer amount when it rounds to the same.
+      dailyCost:
+        old?.dailyCost != null && row.daily_cost != null && Math.abs(old.dailyCost - row.daily_cost) < 0.006
+          ? old.dailyCost
+          : row.daily_cost,
+      spendPeriod: old?.spendPeriod,
       moneyOn: old?.moneyOn ?? row.daily_cost != null,
       reminder: reminderById.get(row.id) ?? { hour: 21, minute: 0 },
       timeZone: deviceTimeZone(),

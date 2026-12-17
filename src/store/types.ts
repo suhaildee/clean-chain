@@ -1,6 +1,6 @@
 import type { Checkin, Pause } from '@/lib/chain';
 import type { LocalDate } from '@/lib/dates';
-import type { HabitId } from '@/lib/habits';
+import type { HabitId, SpendPeriod } from '@/lib/habits';
 
 export interface ReminderTime {
   hour: number;
@@ -78,6 +78,8 @@ export interface Challenge {
   startDate: LocalDate;
   /** What the user usually spends per day, for money saved. */
   dailyCost: number | null;
+  /** The period they entered it in ("$30 a week"); dailyCost is worked out from it. */
+  spendPeriod?: SpendPeriod;
   moneyOn: boolean;
   reminder: ReminderTime;
   /** Pro: the reminder's own text. Kept on the phone only. */
@@ -103,7 +105,7 @@ export interface Settings {
   /** Brief, section 5a: friends may show my name on their cards. Off by default. */
   allowNameOnFriendCards: boolean;
   alcoholNoticeSeen: boolean;
-  /** Said yes to "Are you 18 or older?" for alcohol and vaping. */
+  /** Said yes to "Are you 18 or older?" for alcohol, smoking and vaping. */
   adultConfirmed?: boolean;
   /** The App Store rating prompt has been asked for (once ever). */
   reviewAsked?: boolean;
