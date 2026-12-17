@@ -179,6 +179,11 @@ export default function Settings() {
         />
       </Section>
 
+      <Section title="Help us improve">
+        <Item icon="ladybug" label="Report a problem" onPress={() => router.push({ pathname: '/feedback', params: { kind: 'bug' } })} />
+        <Item icon="lightbulb" label="Suggest an idea" onPress={() => router.push({ pathname: '/feedback', params: { kind: 'idea' } })} />
+      </Section>
+
       <Section title="About">
         <Item icon="heart.text.square" label="Alcohol safety notice" onPress={() => router.push('/safety')} />
         <Item icon="hand.raised" label="Privacy policy" onPress={() => WebBrowser.openBrowserAsync(config.privacyUrl)} />

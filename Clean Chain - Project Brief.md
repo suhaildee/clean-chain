@@ -231,7 +231,13 @@ Dee approved these on Dec 15 2026. Group slips keep working as in section 4.
   - The inviter earns 1 free month of Pro once 3 friends have each joined through their invite, on new accounts, and stayed clean for 7 days. Granted through a RevenueCat promotional entitlement.
   - The invited friend gets a 14-day free trial of Pro instead of 7 days. This uses a separate RevenueCat offering, `referred`, whose yearly product has a 14-day free trial in App Store Connect.
   - Rewards are capped at 3 months a year, and none are given to users who already have Pro.
-- **Review prompt:** the App Store review prompt is shown once at most, after the 7-day milestone (uses `expo-store-review`, approved by Dee).
+- **Review prompt:** once at most, after the 7-day milestone. It first asks "Enjoying Clean Chain?". "Yes!" opens the store's rating prompt (uses `expo-store-review`, approved by Dee). "Not really" opens feedback instead.
+
+### Feedback (Dee, Dec 17 2026)
+- **In the app, on iPhone and Android:** Settings has "Report a problem" and "Suggest an idea". The screen offers Bug, Idea or Something else, a note of up to 2,000 characters, and an optional screenshot from Photos (uses `expo-image-picker`, approved by Dee). It works signed in or not.
+- **Added automatically:** app version, platform, OS version and phone model, shown to the user before sending.
+- **Where it goes:** the `send-feedback` edge function saves each report in the `feedback` table, with screenshots in a private `feedback` storage bucket, at most 5 reports an hour per person or install. Each report is also emailed once `FEEDBACK_EMAIL`, `RESEND_API_KEY` and `FEEDBACK_FROM` are set in Supabase. Dee will choose the address later; until then reports are only saved.
+- **Later, not now:** a voting board for feature requests, once there are enough users.
 
 ---
 

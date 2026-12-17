@@ -107,6 +107,8 @@ export interface Settings {
   adultConfirmed?: boolean;
   /** The App Store rating prompt has been asked for (once ever). */
   reviewAsked?: boolean;
+  /** Random id for this install, sent with feedback when signed out. */
+  installId?: string;
   /** A second, late reminder while today is unanswered. On unless turned off. */
   eveningReminder?: boolean;
   /** Your own time for the evening reminder. Default 9:30 PM. */
