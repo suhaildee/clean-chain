@@ -1,0 +1,32 @@
+{
+  "name": "Clean Chain (test builds)",
+  "identifier": "com.sifr.cleanchain.source",
+  "subtitle": "Test builds of Clean Chain",
+  "iconURL": "https://raw.githubusercontent.com/suhaildee/clean-chain/main/assets/images/icon.png",
+  "tintColor": "#84CC16",
+  "apps": [
+    {
+      "name": "Clean Chain",
+      "bundleIdentifier": "com.sifr.cleanchain",
+      "developerName": "Sifr Inc",
+      "subtitle": "Give something up, one link a day.",
+      "localizedDescription": "Test build of Clean Chain. Push notifications and Sign in with Apple don't work in AltStore builds.",
+      "iconURL": "https://raw.githubusercontent.com/suhaildee/clean-chain/main/assets/images/icon.png",
+      "tintColor": "#84CC16",
+      "category": "lifestyle",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "buildVersion": "1",
+          "date": "2026-12-17",
+          "localizedDescription": "First test build.",
+          "downloadURL": "https://github.com/suhaildee/clean-chain/releases/download/v1.0.0-test1/CleanChain.ipa",
+          "size": 0,
+          "minOSVersion": "16.0"
+        }
+      ],
+      "appPermissions": { "entitlements": [], "privacy": {} }
+    }
+  ],
+  "news": []
+}
