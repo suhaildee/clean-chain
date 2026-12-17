@@ -31,7 +31,8 @@ export interface Plan {
 let started = false;
 
 function applyCustomerInfo(info: CustomerInfo) {
-  const isPro = info.entitlements.active[config.revenueCat.entitlement] != null;
+  const testPro = config.testBuild && !!getState().settings.testPro;
+  const isPro = testPro || info.entitlements.active[config.revenueCat.entitlement] != null;
   if (getState().settings.isPro !== isPro) updateSettings({ isPro });
 }
 

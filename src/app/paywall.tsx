@@ -8,6 +8,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { SymbolView, type SFSymbol } from 'expo-symbols';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, Text, View } from 'react-native';
+import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { Body, Button, Muted, Row, Screen, Tag, Title } from '@/components/ui';
 import { config } from '@/config';
@@ -100,8 +101,8 @@ export default function Paywall() {
           <Button title={trial ? 'Start free trial' : 'Continue'} onPress={buy} disabled={busy} />
           {reason === 'onboarding' && <Button kind="ghost" title="Skip for now" onPress={() => router.back()} />}
           <Muted style={{ fontSize: 12, textAlign: 'center', lineHeight: 17 }}>
-            Subscriptions renew automatically until cancelled in Settings, at least 24 hours before the end of the period. The
-            yearly trial converts to a paid subscription unless cancelled before it ends.
+            Subscriptions renew automatically until cancelled in Settings, at least 24 hours before the end of the period. The yearly trial
+            converts to a paid subscription unless cancelled before it ends.
           </Muted>
           <Row style={{ justifyContent: 'center', gap: 18 }}>
             <SmallLink label="Restore purchases" onPress={onRestore} />
@@ -123,11 +124,13 @@ export default function Paywall() {
       <Tag>CLEAN CHAIN PRO</Tag>
       <Title>{HEADLINES[reason ?? ''] ?? HEADLINES.onboarding}</Title>
       <View style={{ gap: 12 }}>
-        {FEATURES.map((f) => (
-          <Row key={f.text}>
-            <SymbolView name={f.icon} tintColor={c.primary} size={20} style={{ width: 26 }} />
-            <Body style={{ flex: 1 }}>{f.text}</Body>
-          </Row>
+        {FEATURES.map((f, i) => (
+          <Animated.View key={f.text} entering={FadeInDown.duration(320).delay(120 + i * 60)}>
+            <Row>
+              <SymbolView name={f.icon} tintColor={c.primary} size={20} style={{ width: 26 }} />
+              <Body style={{ flex: 1 }}>{f.text}</Body>
+            </Row>
+          </Animated.View>
         ))}
       </View>
       <View style={{ gap: 10 }} accessibilityRole="radiogroup">

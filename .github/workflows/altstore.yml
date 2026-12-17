@@ -1,0 +1,88 @@
+# Builds an unsigned CleanChain.ipa for AltStore and publishes it as an update
+# in altstore/source.json, so AltStore offers it on the phone with no manual steps.
+# Start a build by pushing a tag named build-<number>, e.g. build-2.
+name: AltStore build
+
+on:
+  push:
+    tags: ['build-*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: altstore
+  cancel-in-progress: false
+
+jobs:
+  ipa:
+    runs-on: xcode-27
+    timeout-minutes: 60
+    env:
+      # Public values (they ship inside the app anyway). Supabase protects data with RLS.
+      EXPO_PUBLIC_SUPABASE_URL: https://tuxmnavbpdgxfcnhuyes.supabase.co
+      EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_8DMFBv5V9G6ZLY64c0vuHg_vW236yfO
+      EXPO_PUBLIC_REVENUECAT_IOS_KEY: ''
+      # Shows the "Test Pro" switch in Settings. App Store builds never set this.
+      EXPO_PUBLIC_TEST_BUILD: '1'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Version from the tag
+        id: v
+        run: |
+          N="${GITHUB_REF_NAME#build-}"
+          case "$N" in ''|*[!0-9]*) N="${GITHUB_RUN_NUMBER}";; esac
+          echo "build=$N" >> "$GITHUB_OUTPUT"
+          echo "version=1.0.$N" >> "$GITHUB_OUTPUT"
+
+      - run: npm ci
+
+      - name: Set app version
+        run: node scripts/set-version.mjs "${{ steps.v.outputs.version }}" "${{ steps.v.outputs.build }}"
+
+      - name: Generate the iOS project
+        run: npx expo prebuild --platform ios --clean
+
+      - name: Build without signing (AltStore signs it on the phone)
+        run: |
+          set -o pipefail
+          xcodebuild -workspace ios/CleanChain.xcworkspace -scheme CleanChain -configuration Release \
+            -sdk iphoneos -destination generic/platform=iOS -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY= build | tail -40
+
+      - name: Package CleanChain.ipa
+        id: ipa
+        run: |
+          mkdir -p out/Payload
+          cp -R build/Build/Products/Release-iphoneos/CleanChain.app out/Payload/
+          (cd out && zip -qry CleanChain.ipa Payload)
+          echo "size=$(stat -f%z out/CleanChain.ipa)" >> "$GITHUB_OUTPUT"
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="build-${{ steps.v.outputs.build }}"
+          git tag -f "$TAG" && git push -f origin "refs/tags/$TAG" || true
+          gh release create "$TAG" out/CleanChain.ipa --title "Clean Chain ${{ steps.v.outputs.version }} (test)" \
+            --notes "AltStore test build ${{ steps.v.outputs.version }}." --prerelease \
+            || gh release upload "$TAG" out/CleanChain.ipa --clobber
+
+      - name: Add the update to the AltStore source
+        run: |
+          git fetch origin main && git checkout -B main origin/main
+          node scripts/altstore-source.mjs "${{ steps.v.outputs.version }}" "${{ steps.v.outputs.build }}" \
+            "https://github.com/${{ github.repository }}/releases/download/build-${{ steps.v.outputs.build }}/CleanChain.ipa" \
+            "${{ steps.ipa.outputs.size }}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add altstore/source.json
+          git commit -m "AltStore source: ${{ steps.v.outputs.version }} [skip ci]"
+          git push origin main

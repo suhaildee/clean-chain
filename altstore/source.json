@@ -22,7 +22,7 @@
           "localizedDescription": "First test build.",
           "downloadURL": "https://github.com/suhaildee/clean-chain/releases/download/v1.0.0-test1/CleanChain.ipa",
           "size": 25854028,
-          "minOSVersion": "16.0"
+          "minOSVersion": "16.4"
         }
       ],
       "appPermissions": { "entitlements": [], "privacy": {} }

@@ -119,6 +119,8 @@ export interface Settings {
   referrals?: { joined: number; towardNext: number; monthsThisYear: number };
   /** Set once RevenueCat is wired up (week 3). A dev toggle in Settings for now. */
   isPro: boolean;
+  /** Test builds only: Pro switched on by hand in Settings. */
+  testPro?: boolean;
   remindersOn: boolean;
 }
 

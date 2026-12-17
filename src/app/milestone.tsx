@@ -4,7 +4,7 @@ import { View } from 'react-native';
 import { Chain } from '@/components/Chain';
 import { bigMilestoneLine, Celebration, isBigMilestone } from '@/components/Celebration';
 import { UndoButton } from '@/components/UndoButton';
-import { Body, Button, Heading, Muted, Num, Screen, Tag } from '@/components/ui';
+import { Body, Button, CountUp, Heading, Muted, Num, Screen, Tag } from '@/components/ui';
 import { viewChallenge } from '@/lib/challengeView';
 import { habitWithout } from '@/lib/habits';
 import { formatMoney } from '@/lib/money';
@@ -69,7 +69,11 @@ export default function Milestone() {
         <Tag>MILESTONE</Tag>
         <View style={{ alignItems: 'center', justifyContent: 'center' }}>
           {(bigOne || kind === 'complete') && <Celebration />}
-          <Num style={{ fontSize: kind === 'money' ? 72 : 110, lineHeight: kind === 'money' ? 80 : 112, fontWeight: '900' }}>{big}</Num>
+          <CountUp
+            to={n}
+            format={kind === 'money' ? formatMoney : String}
+            style={{ fontSize: kind === 'money' ? 72 : 110, lineHeight: kind === 'money' ? 80 : 112, fontWeight: '900' }}
+          />
         </View>
         <Heading style={{ fontSize: 26, marginTop: -6 }}>{line}</Heading>
         <Muted style={{ textAlign: 'center' }}>{sub}</Muted>

@@ -11,7 +11,7 @@ import { config } from '@/config';
 import { FRIENDS_PER_MONTH, MONTHS_PER_YEAR } from '@/lib/referrals';
 import { exportMyData } from '@/lib/exportData';
 import { deleteAccount, updateProfile } from '@/lib/groups';
-import { purchasesConfigured, restore } from '@/lib/purchases';
+import { purchasesConfigured, refreshPro, restore } from '@/lib/purchases';
 import { setDisplayName, updateSettings, useAppState } from '@/store/store';
 import { EVENING } from '@/lib/reminders';
 import { useColors } from '@/theme';
@@ -202,11 +202,19 @@ export default function Settings() {
         </Muted>
       </Section>
 
-      {__DEV__ && !purchasesConfigured && (
-        <Section title="Developer">
-          <Item icon="hammer" label="Pretend I have Pro">
-            <Switch value={settings.isPro} onValueChange={(v) => updateSettings({ isPro: v })} trackColor={{ true: c.primary }} />
+      {config.testBuild && (
+        <Section title="Test build">
+          <Item icon="hammer" label="Test Pro">
+            <Switch
+              value={!!settings.testPro}
+              onValueChange={(v) => {
+                updateSettings({ testPro: v, isPro: v });
+                if (!v) refreshPro().catch(() => {});
+              }}
+              trackColor={{ true: c.primary }}
+            />
           </Item>
+          <Muted style={{ fontSize: 13, paddingHorizontal: 4 }}>Turns on every Pro feature on this phone. Only shown in test builds.</Muted>
         </Section>
       )}
     </Screen>

@@ -27,6 +27,12 @@ export const config = {
   revenueCat: {
     entitlement: 'pro',
   },
+  /**
+   * Test builds (AltStore, dev) show a "Test Pro" switch in Settings so every
+   * Pro feature can be tried without buying. Set EXPO_PUBLIC_TEST_BUILD=1 when
+   * building; App Store builds leave it unset, so the switch never shows there.
+   */
+  testBuild: __DEV__ || process.env.EXPO_PUBLIC_TEST_BUILD === '1',
   /** Brief, section 6: free is one solo challenge plus one group (joined ones too) of up to 3 people. */
   free: {
     maxGroupMembers: 3,

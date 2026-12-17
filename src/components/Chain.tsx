@@ -4,6 +4,7 @@
  */
 import { useEffect, useState } from 'react';
 import { Animated, StyleSheet, Text, View } from 'react-native';
+import Reanimated, { FadeIn } from 'react-native-reanimated';
 
 import { useColors } from '@/theme';
 
@@ -40,17 +41,29 @@ export function Chain({ links, tail = null, frozenAt = [], color, scale = 1, max
       style={[styles.row, { justifyContent: align }]}
       accessible
       accessibilityLabel={`Chain of ${links} ${links === 1 ? 'link' : 'links'}`}>
-      {hidden > 0 && (
-        <Text style={[styles.more, { color: c.muted, fontSize: 13 * scale }]}>+{hidden}</Text>
-      )}
+      {hidden > 0 && <Text style={[styles.more, { color: c.muted, fontSize: 13 * scale }]}>+{hidden}</Text>}
       {items.map((it, i) => (
-        <Link key={i} kind={it.kind} color={it.col} scale={scale} first={i === 0} joined={i < items.length - 1} />
+        <Link key={i} index={i} kind={it.kind} color={it.col} scale={scale} first={i === 0} joined={i < items.length - 1} />
       ))}
     </View>
   );
 }
 
-function Link({ kind, color, scale, first, joined }: { kind: LinkKind; color: string; scale: number; first: boolean; joined: boolean }) {
+function Link({
+  index,
+  kind,
+  color,
+  scale,
+  first,
+  joined,
+}: {
+  index: number;
+  kind: LinkKind;
+  color: string;
+  scale: number;
+  first: boolean;
+  joined: boolean;
+}) {
   const s = scale;
   const [pop] = useState(() => new Animated.Value(kind === 'new' ? 0 : 1));
 
@@ -61,7 +74,10 @@ function Link({ kind, color, scale, first, joined }: { kind: LinkKind; color: st
 
   const borderStyle = kind === 'today' ? 'dashed' : kind === 'frozen' ? 'dotted' : 'solid';
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', marginLeft: first ? 0 : -4 * s }}>
+    // Links fade in one after another, left to right, when the chain first shows.
+    <Reanimated.View
+      entering={kind === 'new' ? undefined : FadeIn.duration(260).delay(Math.min(index, 30) * 22)}
+      style={{ flexDirection: 'row', alignItems: 'center', marginLeft: first ? 0 : -4 * s }}>
       <Animated.View
         style={{
           width: 28 * s,
@@ -85,7 +101,7 @@ function Link({ kind, color, scale, first, joined }: { kind: LinkKind; color: st
       {joined && (
         <View style={{ width: 16 * s, height: 5 * s, borderRadius: 3 * s, backgroundColor: color, marginLeft: -4 * s, zIndex: 2 }} />
       )}
-    </View>
+    </Reanimated.View>
   );
 }
 

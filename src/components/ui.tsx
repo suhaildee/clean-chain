@@ -1,7 +1,16 @@
 /** Small building blocks for the Daylight design (Option A). */
 import { SymbolView, type SFSymbol } from 'expo-symbols';
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextProps, View, ViewStyle } from 'react-native';
+import Animated, {
+  FadeInDown,
+  LinearTransition,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { radius, rounded, useColors } from '@/theme';
@@ -58,17 +67,72 @@ export function Num({ style, ...p }: TextProps) {
   return <Text style={[{ fontFamily: rounded, fontWeight: '800', color: c.text, fontVariant: ['tabular-nums'] }, style]} {...p} />;
 }
 
-export function Card({ children, style }: { children: ReactNode; style?: ViewStyle | ViewStyle[] }) {
+/**
+ * Motion (Dee, Dec 17 2026): cards rise in gently, layout changes glide, and
+ * buttons give a small spring when pressed. Reanimated follows the system's
+ * Reduce Motion setting, so all of this switches off there.
+ */
+const cardIn = FadeInDown.duration(380).springify().damping(18).stiffness(160);
+const glide = LinearTransition.springify().damping(20).stiffness(180);
+
+/** Scales its child down a little while pressed. */
+function usePressScale() {
+  const s = useSharedValue(1);
+  const style = useAnimatedStyle(() => ({ transform: [{ scale: s.value }] }));
+  return {
+    style,
+    onPressIn: () => s.set(withSpring(0.97, { damping: 20, stiffness: 400 })),
+    onPressOut: () => s.set(withSpring(1, { damping: 12, stiffness: 300 })),
+  };
+}
+
+/** A big number that counts up from 0 when it first shows (straight to the value with Reduce Motion). */
+export function CountUp({
+  to,
+  format = String,
+  ms = 900,
+  style,
+}: {
+  to: number;
+  format?: (n: number) => string;
+  ms?: number;
+  style?: TextProps['style'];
+}) {
+  const reduced = useReducedMotion();
+  const [shown, setShown] = useState(0);
+  useEffect(() => {
+    if (reduced) return;
+    let raf = 0;
+    const start = Date.now();
+    const tick = () => {
+      const t = Math.min(1, (Date.now() - start) / ms);
+      const eased = 1 - Math.pow(1 - t, 3);
+      setShown(t === 1 ? to : Number.isInteger(to) ? Math.round(to * eased) : to * eased);
+      if (t < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [to, ms, reduced]);
+  return (
+    <Num style={style} accessibilityLabel={format(to)}>
+      {format(reduced ? to : shown)}
+    </Num>
+  );
+}
+
+export function Card({ children, style, delay = 0 }: { children: ReactNode; style?: ViewStyle | ViewStyle[]; delay?: number }) {
   const c = useColors();
   return (
-    <View
+    <Animated.View
+      entering={delay ? cardIn.delay(delay) : cardIn}
+      layout={glide}
       style={[
         styles.card,
         { backgroundColor: c.card, shadowColor: '#111827', shadowOpacity: c.shadow === 'rgba(0,0,0,0)' ? 0 : 0.07 },
         style,
       ]}>
       {children}
-    </View>
+    </Animated.View>
   );
 }
 
@@ -101,25 +165,30 @@ export function Button({
   accessibilityHint?: string;
 }) {
   const c = useColors();
+  const press = usePressScale();
   const fg = kind === 'primary' ? c.onPrimary : kind === 'secondary' ? c.primary : c.muted;
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityHint={accessibilityHint}
-      accessibilityState={{ disabled }}
-      disabled={disabled}
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.button,
-        kind === 'primary' && { backgroundColor: pressed ? c.primaryPressed : c.primary },
-        kind === 'secondary' && { borderWidth: 1.5, borderColor: c.borderStrong, backgroundColor: pressed ? c.tint : 'transparent' },
-        kind === 'ghost' && { height: 44 },
-        disabled && { opacity: 0.4 },
-        style,
-      ]}>
-      {icon && <SymbolView name={icon} tintColor={fg} size={20} />}
-      <Text style={[styles.buttonText, { color: fg }, kind === 'ghost' && { fontWeight: '500', fontSize: 16 }]}>{title}</Text>
-    </Pressable>
+    <Animated.View style={[press.style, { flex: style?.flex, alignSelf: style?.alignSelf }]}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityHint={accessibilityHint}
+        accessibilityState={{ disabled }}
+        disabled={disabled}
+        onPress={onPress}
+        onPressIn={press.onPressIn}
+        onPressOut={press.onPressOut}
+        style={({ pressed }) => [
+          styles.button,
+          kind === 'primary' && { backgroundColor: pressed ? c.primaryPressed : c.primary },
+          kind === 'secondary' && { borderWidth: 1.5, borderColor: c.borderStrong, backgroundColor: pressed ? c.tint : 'transparent' },
+          kind === 'ghost' && { height: 44 },
+          disabled && { opacity: 0.4 },
+          style,
+        ]}>
+        {icon && <SymbolView name={icon} tintColor={fg} size={20} />}
+        <Text style={[styles.buttonText, { color: fg }, kind === 'ghost' && { fontWeight: '500', fontSize: 16 }]}>{title}</Text>
+      </Pressable>
+    </Animated.View>
   );
 }
 
@@ -139,51 +208,79 @@ export function Option({
   right?: ReactNode;
 }) {
   const c = useColors();
+  const press = usePressScale();
   return (
-    <Pressable
-      accessibilityRole="radio"
-      accessibilityState={{ selected }}
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.option,
-        {
-          backgroundColor: pressed ? c.tint : c.card,
-          borderColor: selected ? c.primary : c.border,
-          borderWidth: selected ? 2 : 1,
-        },
-      ]}>
-      {icon && <SymbolView name={icon} tintColor={c.primary} size={22} style={{ width: 26 }} />}
-      <View style={{ flex: 1 }}>
-        <Text style={[styles.optionText, { color: c.text }]}>{title}</Text>
-        {subtitle ? <Text style={{ color: c.muted, fontSize: 14, marginTop: 2 }}>{subtitle}</Text> : null}
-      </View>
-      {right}
-      {selected && <SymbolView name="checkmark.circle.fill" tintColor={c.primary} size={22} />}
-    </Pressable>
+    <Animated.View style={press.style} layout={glide}>
+      <Pressable
+        accessibilityRole="radio"
+        accessibilityState={{ selected }}
+        onPress={onPress}
+        onPressIn={press.onPressIn}
+        onPressOut={press.onPressOut}
+        style={({ pressed }) => [
+          styles.option,
+          {
+            backgroundColor: pressed ? c.tint : c.card,
+            borderColor: selected ? c.primary : c.border,
+            borderWidth: selected ? 2 : 1,
+          },
+        ]}>
+        {icon && <SymbolView name={icon} tintColor={c.primary} size={22} style={{ width: 26 }} />}
+        <View style={{ flex: 1 }}>
+          <Text style={[styles.optionText, { color: c.text }]}>{title}</Text>
+          {subtitle ? <Text style={{ color: c.muted, fontSize: 14, marginTop: 2 }}>{subtitle}</Text> : null}
+        </View>
+        {right}
+        {selected && (
+          <Animated.View entering={FadeInDown.duration(180)}>
+            <SymbolView name="checkmark.circle.fill" tintColor={c.primary} size={22} />
+          </Animated.View>
+        )}
+      </Pressable>
+    </Animated.View>
   );
 }
 
 export function ProgressBar({ value }: { value: number }) {
   const c = useColors();
   const pct = Math.max(0, Math.min(1, value));
+  const w = useSharedValue(0);
+  useEffect(() => {
+    w.set(withTiming(pct, { duration: 700 }));
+  }, [pct, w]);
+  const fill = useAnimatedStyle(() => ({ width: `${w.value * 100}%` }));
   return (
     <View
       accessibilityRole="progressbar"
       accessibilityValue={{ min: 0, max: 100, now: Math.round(pct * 100) }}
       style={{ height: 8, borderRadius: 4, backgroundColor: c.track, overflow: 'hidden' }}>
-      <View style={{ width: `${pct * 100}%`, height: 8, borderRadius: 4, backgroundColor: c.primary }} />
+      <Animated.View style={[{ height: 8, borderRadius: 4, backgroundColor: c.primary }, fill]} />
     </View>
   );
 }
 
 /** "Step 2 of 6" dots at the top of onboarding. */
 export function Steps({ at, of }: { at: number; of: number }) {
-  const c = useColors();
   return (
     <View style={{ flexDirection: 'row', gap: 6 }} accessibilityLabel={`Step ${at} of ${of}`}>
       {Array.from({ length: of }, (_, i) => (
-        <View key={i} style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: i < at ? c.primary : c.track }} />
+        <StepBar key={i} on={i < at} fresh={i === at - 1} />
       ))}
+    </View>
+  );
+}
+
+function StepBar({ on, fresh }: { on: boolean; fresh: boolean }) {
+  const c = useColors();
+  // The bar for the step just reached fills in; earlier ones start full.
+  const f = useSharedValue(on && !fresh ? 1 : 0);
+  useEffect(() => {
+    f.set(withTiming(on ? 1 : 0, { duration: 450 }));
+  }, [on, f]);
+  const fill = useAnimatedStyle(() => ({ width: `${f.value * 100}%` }));
+  return (
+    <View style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: c.track, overflow: 'hidden' }}>
+      <Animated.View style={[{ height: 4, borderRadius: 2, backgroundColor: c.primary }, fill]} />
     </View>
   );
 }
