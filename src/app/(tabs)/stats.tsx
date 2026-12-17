@@ -42,7 +42,7 @@ export default function Stats() {
   );
 
   return (
-    <Screen edges={['top']}>
+    <Screen edges={['top']} tabs>
       <Title>Stats</Title>
       <View style={{ gap: 12, opacity: isPro ? 1 : 0.35 }} accessibilityElementsHidden={!isPro}>
         <Row style={{ gap: 12 }}>

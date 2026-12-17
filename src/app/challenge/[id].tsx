@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { ActionSheetIOS, Alert, Pressable, Share, Switch, Text, TextInput, View } from 'react-native';
 
 import { Chain } from '@/components/Chain';
-import { Body, Button, Card, Muted, Num, ProgressBar, Row, Screen, Tag, Title } from '@/components/ui';
+import { Body, Button, Card, Muted, Num, ProgressBar, Row, Screen, Tag } from '@/components/ui';
 import { endDate, MAX_PAUSE_DAYS } from '@/lib/chain';
 import { viewChallenge } from '@/lib/challengeView';
 import { shortLabel } from '@/lib/dates';
@@ -150,7 +150,7 @@ export default function ChallengeDetail() {
   };
 
   const confirmEnd = () =>
-    Alert.alert('End this challenge?', `You'll keep your ${v.cleanDays} clean days in your stats.`, [
+    Alert.alert('End this challenge?', `You'll keep your ${v.cleanDays} clean ${v.cleanDays === 1 ? 'day' : 'days'} in your stats.`, [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'End challenge',
@@ -162,9 +162,8 @@ export default function ChallengeDetail() {
     ]);
 
   return (
-    <Screen edges={['bottom']}>
-      <Stack.Screen options={{ title: '' }} />
-      <Title style={{ fontSize: 28 }}>{v.title}</Title>
+    <Screen nativeHeader>
+      <Stack.Screen options={{ title: v.title, headerLargeTitle: true }} />
 
       {v.group ? (
         <Card style={{ backgroundColor: c.primary, gap: 10 }}>
@@ -292,7 +291,7 @@ export default function ChallengeDetail() {
       )}
 
       <Card>
-        <Body style={{ fontWeight: '600' }}>Last {recent.length} days</Body>
+        <Body style={{ fontWeight: '600' }}>{recent.length === 1 ? 'Today' : `Last ${recent.length} days`}</Body>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {recent.map((d) => (
             <DayDot key={d.date} state={d.state} label={shortLabel(d.date)} />
@@ -314,31 +313,45 @@ export default function ChallengeDetail() {
         ) : null}
       </Card>
 
-      {habitCosts(challenge.habit) && !(isPro && v.moneyTracked) ? (
+      {habitCosts(challenge.habit) ? (
         isPro ? (
-          <Card style={{ gap: 8 }}>
-            <Body style={{ fontWeight: '600' }}>Track money kept</Body>
-            <Muted>What do you usually spend a day on {habitWithout(challenge.habit, challenge.customLabel)}?</Muted>
-            <TextInput
-              keyboardType="decimal-pad"
-              placeholder="0.00"
-              placeholderTextColor={c.muted}
-              accessibilityLabel="Daily spend"
-              onEndEditing={(e) => {
-                const n = parseFloat(e.nativeEvent.text.replace(',', '.'));
-                if (!isNaN(n) && n > 0 && n < 10000)
-                  updateChallenge(challenge.id, {
-                    dailyCost: Math.round(n * 100) / 100,
-                    moneyOn: true,
-                  });
-              }}
+          <Card style={{ gap: 10 }}>
+            <Body style={{ fontWeight: '600' }}>{v.moneyTracked ? 'Daily spend' : 'Track money kept'}</Body>
+            <Muted>
+              {v.moneyTracked
+                ? `What you used to spend a day on ${habitWithout(challenge.habit, challenge.customLabel)}. Change it any time.`
+                : `What do you usually spend a day on ${habitWithout(challenge.habit, challenge.customLabel)}?`}
+            </Muted>
+            <Row
               style={{
-                color: c.text,
-                fontSize: 22,
-                fontWeight: '700',
-                fontFamily: rounded,
-              }}
-            />
+                borderWidth: 1.5,
+                borderColor: c.borderStrong,
+                borderRadius: 14,
+                paddingHorizontal: 14,
+                height: 54,
+                gap: 6,
+              }}>
+              <SymbolView name="banknote" tintColor={c.muted} size={20} />
+              <TextInput
+                key={String(challenge.dailyCost ?? '')}
+                keyboardType="decimal-pad"
+                placeholder="e.g. 12.00"
+                placeholderTextColor={c.muted}
+                defaultValue={v.moneyTracked && challenge.dailyCost ? challenge.dailyCost.toFixed(2) : ''}
+                accessibilityLabel="Daily spend"
+                returnKeyType="done"
+                onEndEditing={(e) => {
+                  const n = parseFloat(e.nativeEvent.text.replace(',', '.'));
+                  if (!isNaN(n) && n > 0 && n < 10000)
+                    updateChallenge(challenge.id, {
+                      dailyCost: Math.round(n * 100) / 100,
+                      moneyOn: true,
+                    });
+                }}
+                style={{ flex: 1, color: c.text, fontSize: 20, fontWeight: '700', fontFamily: rounded }}
+              />
+              <Muted style={{ fontSize: 15 }}>a day</Muted>
+            </Row>
           </Card>
         ) : (
           <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/paywall', params: { reason: 'money' } })}>

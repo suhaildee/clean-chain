@@ -2,6 +2,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useCallback, useMemo } from 'react';
 import { Pressable, Text, View } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withSpring, ZoomIn } from 'react-native-reanimated';
 
 import { Chain } from '@/components/Chain';
 import { CheckinCard } from '@/components/CheckinCard';
@@ -61,7 +62,7 @@ export default function Home() {
   );
 
   return (
-    <Screen edges={['top']}>
+    <Screen edges={['top']} tabs>
       <Row style={{ justifyContent: 'space-between' }}>
         <View>
           <Muted>{longLabel(main?.today ?? new Date().toISOString().slice(0, 10))}</Muted>
@@ -70,6 +71,7 @@ export default function Home() {
             {name ? `, ${name}` : ''}
           </Heading>
         </View>
+        {main && <NewChallengeButton onPress={() => startNewChallenge(isPro)} />}
       </Row>
 
       {!main ? (
@@ -105,7 +107,7 @@ export default function Home() {
             <Row style={{ justifyContent: 'space-between' }}>
               <Muted style={{ fontSize: 14 }}>{main.todayAnswered ? 'Link added today' : "Today's link is waiting"}</Muted>
               <Muted style={{ fontSize: 14 }}>
-                {main.left == null ? `Day ${main.dayNo}` : main.left === 0 ? 'Last day' : `${main.left} days left`}
+                {main.left == null ? `Day ${main.dayNo}` : main.left === 0 ? 'Last day' : `${main.left} ${main.left === 1 ? 'day' : 'days'} left`}
               </Muted>
             </Row>
           </Card>
@@ -170,9 +172,6 @@ export default function Home() {
 
           <Row style={{ justifyContent: 'space-between', marginTop: 2 }}>
             <Body style={{ fontWeight: '600' }}>Your challenges</Body>
-            <Pressable accessibilityRole="button" hitSlop={10} onPress={() => startNewChallenge(isPro)}>
-              <Text style={{ color: c.primary, fontSize: 15, fontWeight: '600' }}>New</Text>
-            </Pressable>
           </Row>
           {views.map((v) => (
             <Pressable
@@ -206,6 +205,38 @@ export default function Home() {
         <Text style={{ color: c.primary, fontSize: 15, fontWeight: '600' }}>Have an invite code?</Text>
       </Pressable>
     </Screen>
+  );
+}
+
+/** Round "+" in the top right: start a new challenge. */
+function NewChallengeButton({ onPress }: { onPress: () => void }) {
+  const c = useColors();
+  const scale = useSharedValue(1);
+  const style = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
+  return (
+    <Animated.View entering={ZoomIn.springify().damping(14).delay(150)} style={style}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="New challenge"
+        hitSlop={8}
+        onPress={onPress}
+        onPressIn={() => scale.set(withSpring(0.9, { damping: 18, stiffness: 400 }))}
+        onPressOut={() => scale.set(withSpring(1, { damping: 10, stiffness: 300 }))}
+        style={{
+          width: 44,
+          height: 44,
+          borderRadius: 22,
+          backgroundColor: c.primary,
+          alignItems: 'center',
+          justifyContent: 'center',
+          shadowColor: '#111827',
+          shadowOpacity: 0.18,
+          shadowRadius: 8,
+          shadowOffset: { width: 0, height: 4 },
+        }}>
+        <SymbolView name="plus" tintColor={c.onPrimary} size={20} weight="bold" />
+      </Pressable>
+    </Animated.View>
   );
 }
 

@@ -50,7 +50,7 @@ export default function Settings() {
   eveningDate.setHours(evening.hour, evening.minute, 0, 0);
 
   return (
-    <Screen edges={['top']}>
+    <Screen edges={['top']} tabs>
       <Title>Settings</Title>
 
       <Section title="You">

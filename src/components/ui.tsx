@@ -11,7 +11,7 @@ import Animated, {
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { radius, rounded, useColors } from '@/theme';
 
@@ -20,17 +20,33 @@ export function Screen({
   footer,
   scroll = true,
   edges = ['top', 'bottom'],
+  nativeHeader = false,
+  tabs = false,
 }: {
   children: ReactNode;
   footer?: ReactNode;
   scroll?: boolean;
   edges?: ('top' | 'bottom')[];
+  /** The screen has a native header: iOS insets the content under it (and its large title). */
+  nativeHeader?: boolean;
+  /** A tab screen: leave room for the floating tab bar too. */
+  tabs?: boolean;
 }) {
   const c = useColors();
+  const insets = useSafeAreaInsets();
+  // A scrolling screen runs to the bottom edge, behind the home indicator,
+  // with room at the end so the last card scrolls clear of it. Only a fixed
+  // footer keeps the bottom safe area.
+  const scrollsToEdge = scroll && !footer;
+  const safeEdges = (nativeHeader ? [] : edges).filter((e) => !(scrollsToEdge && e === 'bottom'));
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }} edges={edges}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }} edges={safeEdges}>
       {scroll ? (
-        <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          contentInsetAdjustmentBehavior={nativeHeader ? 'automatic' : 'never'}
+          contentContainerStyle={[styles.body, scrollsToEdge && { paddingBottom: (nativeHeader ? 0 : insets.bottom) + (tabs ? 96 : 40) }]}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="interactive">
           {children}
         </ScrollView>
       ) : (
@@ -254,7 +270,7 @@ export function ProgressBar({ value }: { value: number }) {
       accessibilityRole="progressbar"
       accessibilityValue={{ min: 0, max: 100, now: Math.round(pct * 100) }}
       style={{ height: 8, borderRadius: 4, backgroundColor: c.track, overflow: 'hidden' }}>
-      <Animated.View style={[{ height: 8, borderRadius: 4, backgroundColor: c.primary }, fill]} />
+      <Animated.View style={[{ height: 8, borderRadius: 4, backgroundColor: c.primary, minWidth: pct > 0 ? 8 : 0 }, fill]} />
     </View>
   );
 }
