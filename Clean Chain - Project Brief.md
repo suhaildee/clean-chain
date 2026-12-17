@@ -220,6 +220,10 @@ Dee approved these on Dec 15 2026. Group slips keep working as in section 4.
 ### After a challenge
 - **Finish screen:** when a fixed-length challenge ends: "Go again" (same habit and length, starting today), "Extend" (add days) and "New challenge".
 - **History:** past challenges listed in Stats with their length, clean days and longest chain.
+- **Stats insights (Dee, Dec 17 2026):** Stats shows one challenge at a time (chips to switch when there are several).
+  - **Calendar heatmap (free):** a month grid, Monday first, of clean, slipped, frozen and missed days, with arrows to earlier months.
+  - **Money kept over time (Pro, habits with money on):** a growing bar chart of the running total, plus a rough "That's about a weekend away" line. The examples are fixed amounts in the user's own currency, from a coffee (4) to a holiday (2000).
+  - **Health milestones (free, smoking and vaping only):** what generally happens after N clean days in a row, with the next one coming up. Smoking uses the NHS quit-smoking timeline. Vaping only covers nicotine withdrawal, from Australia's Department of Health, since there is less research on quitting vaping. Every card says it's general information, not medical advice, and links to the source.
 - **Recap card:** a shareable card for the finished challenge. Never shows slips.
 
 ### Account and trust
@@ -303,7 +307,7 @@ Avoid words like "failure", "relapse", "addict" and "detox". This is a habit app
 
 - **Alcohol habit:** during onboarding, show a short notice. It should say that someone who drinks heavily every day can be at risk if they stop suddenly, and should talk to a doctor first. Link to a reputable health resource. Show it once, and keep it available in settings.
 - No calorie counting, weight tracking or food logging anywhere in the app.
-- Don't make medical claims in the app or in the App Store listing.
+- Don't make medical claims in the app or in the App Store listing. The one exception is the sourced, general health milestones for smoking and vaping in Stats (Dee, Dec 17 2026), which quote public-health sources and say they aren't medical advice.
 - Account deletion must remove all of the user's data, which Apple requires.
 
 ---

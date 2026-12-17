@@ -1,7 +1,9 @@
 import { router } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
-import { useMemo } from 'react';
-import { Pressable, View } from 'react-native';
+import { useMemo, useState } from 'react';
+import { Pressable, ScrollView, Text, View } from 'react-native';
+
+import { HealthMilestones, Heatmap, MoneyChart } from '@/components/Insights';
 
 import { Body, Button, Card, Heading, Muted, Num, Row, Screen, Tag, Title } from '@/components/ui';
 import { endDate } from '@/lib/chain';
@@ -41,9 +43,50 @@ export default function Stats() {
     [challenges, now],
   );
 
+  // The challenge the heatmap, money and health cards are about.
+  const views = useMemo(
+    () =>
+      challenges
+        .map((x) => viewChallenge(x, now))
+        .sort((a, b) => Number(isActive(b.c, now)) - Number(isActive(a.c, now)) || b.c.startDate.localeCompare(a.c.startDate)),
+    [challenges, now],
+  );
+  const [pickedId, setPickedId] = useState<string | null>(null);
+  const picked = views.find((v) => v.c.id === pickedId) ?? views[0];
+
   return (
     <Screen edges={['top']} tabs>
       <Title>Stats</Title>
+      {views.length > 1 && (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} style={{ marginHorizontal: -24 }}>
+          <View style={{ width: 16 }} />
+          {views.map((v) => {
+            const on = v.c.id === picked?.c.id;
+            return (
+              <Pressable
+                key={v.c.id}
+                accessibilityRole="button"
+                accessibilityState={{ selected: on }}
+                onPress={() => setPickedId(v.c.id)}
+                style={{
+                  paddingHorizontal: 14,
+                  height: 36,
+                  borderRadius: 18,
+                  justifyContent: 'center',
+                  backgroundColor: on ? c.primary : c.card,
+                  borderWidth: on ? 0 : 1,
+                  borderColor: c.border,
+                }}>
+                <Text style={{ color: on ? c.onPrimary : c.text, fontWeight: '600', fontSize: 14 }}>{v.title}</Text>
+              </Pressable>
+            );
+          })}
+          <View style={{ width: 16 }} />
+        </ScrollView>
+      )}
+      {picked && <Heatmap key={picked.c.id} v={picked} />}
+      {picked && isPro && picked.moneyTracked && <MoneyChart key={`m-${picked.c.id}`} v={picked} />}
+      {picked && <HealthMilestones v={picked} />}
       <View style={{ gap: 12, opacity: isPro ? 1 : 0.35 }} accessibilityElementsHidden={!isPro}>
         <Row style={{ gap: 12 }}>
           <StatCard label="Current chain" value={String(totals.current)} />
