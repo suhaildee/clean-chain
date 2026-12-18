@@ -121,6 +121,8 @@ export interface Settings {
   referrals?: { joined: number; towardNext: number; monthsThisYear: number };
   /** Set once RevenueCat is wired up (week 3). A dev toggle in Settings for now. */
   isPro: boolean;
+  /** ISO currency code for money kept; unset = Automatic, from the phone's region. */
+  currency?: string;
   /** Test builds only: Pro switched on by hand in Settings. */
   testPro?: boolean;
   remindersOn: boolean;

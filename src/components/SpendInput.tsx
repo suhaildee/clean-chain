@@ -6,7 +6,7 @@
 import { Pressable, Text, TextInput, View } from 'react-native';
 
 import type { SpendPeriod } from '@/lib/habits';
-import { PERIOD_LABEL } from '@/lib/money';
+import { currentCurrency, PERIOD_LABEL } from '@/lib/money';
 import { rounded, useColors } from '@/theme';
 
 const PERIODS: { id: SpendPeriod; label: string }[] = [
@@ -77,6 +77,7 @@ export function AmountField({
         height: big ? 76 : 54,
         gap: 8,
       }}>
+      <Text style={{ color: c.muted, fontSize: big ? 18 : 15, fontWeight: '600' }}>{currentCurrency()}</Text>
       <TextInput
         autoFocus={autoFocus}
         value={value}

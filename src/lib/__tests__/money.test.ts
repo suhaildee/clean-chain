@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 
 import { PICKER_HABITS, defaultSpendPeriod, habitTitle } from '../habits';
-import { fromPerDay, perDay } from '../money';
+import { formatMoney, fromPerDay, perDay, setMoneyCurrency } from '../money';
 
 describe('spend periods', () => {
   it('turns week and month spend into a daily amount', () => {
@@ -28,5 +28,22 @@ describe('smoking and vaping', () => {
   it('asks about vaping by the week and smoking by the day', () => {
     expect(defaultSpendPeriod('vape')).toBe('week');
     expect(defaultSpendPeriod('smoking')).toBe('day');
+  });
+});
+
+describe('currency', () => {
+  it('shows cents in full and whole amounts short', () => {
+    expect(formatMoney(0.5, 'USD')).toBe('$0.50');
+    expect(formatMoney(12, 'USD')).toBe('$12');
+  });
+
+  it('uses no decimals for currencies without them', () => {
+    expect(formatMoney(12.5, 'JPY')).toBe('¥13');
+  });
+
+  it('follows the currency picked in Settings', () => {
+    setMoneyCurrency('EUR');
+    expect(formatMoney(3)).toBe('€3');
+    setMoneyCurrency(null);
   });
 });

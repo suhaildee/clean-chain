@@ -15,19 +15,49 @@ export function fromPerDay(daily: number, period: SpendPeriod): number {
 
 export const PERIOD_LABEL: Record<SpendPeriod, string> = { day: 'a day', week: 'a week', month: 'a month' };
 
-/** Money in the phone's own currency. Amounts are whatever the user typed. */
-export function formatMoney(amount: number): string {
-  const currency = currencyCode();
+/**
+ * The currency the user picked in Settings (Dee, Dec 18 2026), or null for
+ * Automatic, which follows the phone's region. The store keeps it in step.
+ */
+let chosenCurrency: string | null = null;
+
+export function setMoneyCurrency(code: string | null | undefined) {
+  chosenCurrency = code || null;
+}
+
+/** The currency money is shown in right now. */
+export function currentCurrency(): string {
+  return chosenCurrency ?? currencyCode();
+}
+
+/** The currency Automatic would pick from the phone's region. */
+export function regionCurrency(): string {
+  return currencyCode();
+}
+
+/** How many decimals a currency uses: 2 for dollars, 0 for yen. */
+function currencyDigits(currency: string): number {
+  try {
+    return new Intl.NumberFormat(undefined, { style: 'currency', currency }).resolvedOptions().maximumFractionDigits ?? 2;
+  } catch {
+    return 2;
+  }
+}
+
+/** Money in the chosen currency. Amounts are whatever the user typed. */
+export function formatMoney(amount: number, currency = currentCurrency()): string {
+  const digits = currencyDigits(currency);
+  const whole = amount >= 100 || Number.isInteger(amount) || digits === 0;
   try {
     return new Intl.NumberFormat(undefined, {
       style: 'currency',
       currency,
-      // Whole amounts stay short ($12); cents always show two digits ($0.50).
-      maximumFractionDigits: amount >= 100 ? 0 : 2,
-      minimumFractionDigits: amount >= 100 || Number.isInteger(amount) ? 0 : 2,
-    }).format(amount);
+      // Whole amounts stay short ($12); cents always show in full ($0.50).
+      maximumFractionDigits: whole ? 0 : digits,
+      minimumFractionDigits: whole ? 0 : digits,
+    }).format(whole ? Math.round(amount) : amount);
   } catch {
-    return Number.isInteger(amount) || amount >= 100 ? `$${Math.round(amount)}` : `$${amount.toFixed(2)}`;
+    return `${currency} ${whole ? Math.round(amount) : amount.toFixed(2)}`;
   }
 }
 

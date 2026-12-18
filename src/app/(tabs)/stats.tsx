@@ -21,6 +21,7 @@ export default function Stats() {
   const now = useNow();
   const challenges = useAppState((s) => s.challenges);
   const isPro = useAppState((s) => s.settings.isPro);
+  useAppState((s) => s.settings.currency); // re-render money when the currency changes
 
   const totals = useMemo(() => {
     const views = challenges.map((x) => viewChallenge(x, now));

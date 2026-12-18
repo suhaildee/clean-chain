@@ -2,6 +2,7 @@
  * Solo-mode store. Everything lives on the phone (brief, section 9) in
  * expo-sqlite's key-value store, so there is no account and no server.
  */
+import { setMoneyCurrency } from '@/lib/money';
 import { Storage } from 'expo-sqlite/kv-store';
 import { useSyncExternalStore } from 'react';
 
@@ -38,10 +39,12 @@ function load(): AppState {
 }
 
 let state: AppState = load();
+setMoneyCurrency(state.settings.currency);
 const listeners = new Set<() => void>();
 
 function set(next: AppState) {
   state = next;
+  setMoneyCurrency(next.settings.currency);
   Storage.setItemSync(KEY, JSON.stringify(state));
   listeners.forEach((l) => l());
 }

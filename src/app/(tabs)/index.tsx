@@ -28,6 +28,7 @@ export default function Home() {
   const challenges = useAppState((s) => s.challenges);
   const name = useAppState((s) => s.displayName);
   const isPro = useAppState((s) => s.settings.isPro);
+  useAppState((s) => s.settings.currency); // re-render money when the currency changes
 
   const views = useMemo(
     () => challenges.filter((x) => isActive(x, now)).map((x) => viewChallenge(x, now, isPro)),
@@ -107,7 +108,11 @@ export default function Home() {
             <Row style={{ justifyContent: 'space-between' }}>
               <Muted style={{ fontSize: 14 }}>{main.todayAnswered ? 'Link added today' : "Today's link is waiting"}</Muted>
               <Muted style={{ fontSize: 14 }}>
-                {main.left == null ? `Day ${main.dayNo}` : main.left === 0 ? 'Last day' : `${main.left} ${main.left === 1 ? 'day' : 'days'} left`}
+                {main.left == null
+                  ? `Day ${main.dayNo}`
+                  : main.left === 0
+                    ? 'Last day'
+                    : `${main.left} ${main.left === 1 ? 'day' : 'days'} left`}
               </Muted>
             </Row>
           </Card>

@@ -13,6 +13,7 @@ import { exportMyData } from '@/lib/exportData';
 import { deleteAccount, updateProfile } from '@/lib/groups';
 import { purchasesConfigured, refreshPro, restore } from '@/lib/purchases';
 import { setDisplayName, updateSettings, useAppState } from '@/store/store';
+import { regionCurrency } from '@/lib/money';
 import { EVENING } from '@/lib/reminders';
 import { useColors } from '@/theme';
 
@@ -157,6 +158,13 @@ export default function Settings() {
           />
         </Item>
         <Muted style={{ fontSize: 13, paddingHorizontal: 4 }}>When a friend shares a group card, your first name can appear on it.</Muted>
+      </Section>
+
+      <Section title="Money">
+        <Item icon="dollarsign.circle" label="Currency" onPress={() => router.push('/currency')}>
+          <Muted style={{ fontSize: 15 }}>{settings.currency ?? `Automatic (${regionCurrency()})`}</Muted>
+          <SymbolView name="chevron.right" tintColor={c.muted} size={14} />
+        </Item>
       </Section>
 
       <Section title="Clean Chain Pro">

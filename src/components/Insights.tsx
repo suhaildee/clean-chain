@@ -9,6 +9,7 @@ import type { DayState } from '@/lib/chain';
 import type { ChallengeView } from '@/lib/challengeView';
 import { couldBuy, healthInfo, healthProgress, monthGrid, monthOf, moneyOverTime, sample, shiftMonth } from '@/lib/insights';
 import { formatMoney } from '@/lib/money';
+import { useAppState } from '@/store/store';
 import { useColors } from '@/theme';
 
 import { Body, Card, Muted, Num, Row } from './ui';
@@ -116,6 +117,7 @@ function Key({ color, label }: { color: string; label: string }) {
 /** Pro, for habits with money kept on. */
 export function MoneyChart({ v }: { v: ChallengeView }) {
   const c = useColors();
+  useAppState((s) => s.settings.currency); // re-render when the currency changes
   const points = sample(moneyOverTime(v.days, v.c.dailyCost ?? 0), 24);
   const total = points.at(-1)?.total ?? 0;
   const max = Math.max(1, total);
