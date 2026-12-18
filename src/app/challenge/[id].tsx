@@ -300,7 +300,7 @@ export default function ChallengeDetail() {
           ))}
         </View>
         <Row style={{ gap: 14, flexWrap: 'wrap' }}>
-          <Legend color={c.primary} label="Clean" />
+          <Legend color={c.chain} label="Clean" />
           <Legend color={c.amber} label="Slipped" />
           <Legend color={c.borderStrong} label="Missed" />
         </Row>
@@ -504,7 +504,7 @@ function DayDot({ state, label }: { state: string; label: string }) {
   const c = useColors();
   const bg =
     state === 'clean'
-      ? c.primary
+      ? c.chain
       : state === 'slipped'
         ? c.amber
         : state === 'frozen'
@@ -512,7 +512,7 @@ function DayDot({ state, label }: { state: string; label: string }) {
           : state === 'paused'
             ? c.track
             : 'transparent';
-  const border = state === 'missed' ? c.borderStrong : state === 'pending' ? c.accent : bg;
+  const border = state === 'missed' ? c.borderStrong : state === 'pending' ? c.chainPending : bg;
   return (
     <View
       accessibilityLabel={`${label}: ${state}`}

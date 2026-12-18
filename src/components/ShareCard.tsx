@@ -38,7 +38,7 @@ export function ShareCard({ content, format, ref }: { content: CardContent; form
   const square = format === 'square';
   const fg = light ? '#111827' : '#FFFFFF';
   const sub = light ? '#4B5563' : 'rgba(255,255,255,0.85)';
-  const linkColor = light ? '#18181B' : '#D9F99D';
+  const linkColor = '#84CC16';
   const pad = square ? 30 : 36;
 
   return (

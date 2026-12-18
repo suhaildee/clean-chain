@@ -27,14 +27,14 @@ interface Props {
 
 export function Chain({ links, tail = null, frozenAt = [], color, scale = 1, max = 30, align = 'flex-start' }: Props) {
   const c = useColors();
-  const base = color ?? c.primary;
+  const base = color ?? c.chain;
   const hidden = Math.max(0, links - max);
   const shown = links - hidden;
   const frozen = new Set(frozenAt.map((i) => i - hidden));
 
   const items: { kind: LinkKind; col: string }[] = [];
   for (let i = 0; i < shown; i++) items.push({ kind: frozen.has(i) ? 'frozen' : 'done', col: frozen.has(i) ? c.freeze : base });
-  if (tail) items.push({ kind: tail, col: c.accent });
+  if (tail) items.push({ kind: tail, col: tail === 'today' ? c.chainPending : base });
 
   return (
     <View

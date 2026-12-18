@@ -378,7 +378,7 @@ At the end of each week, give me a short summary of what's done, what's left and
 
 ### Settled
 - **Design direction:** Option A, Daylight (light, calm, card-based), from the screen renders
-- **Colour scheme (Dec 2026):** Graphite and lime replaces the teal and mint palette below. Primary (buttons, completed links) near-black graphite `#18181B`; accent (today's link, highlights) lime `#84CC16`; light tint `#F7FEE7`; light chain links on dark cards `#D9F99D`. Background, cards, text, slate and warm amber for slips stay the same. Use graphite, never lime, for text on white, since lime is too light to read.
+- **Colour scheme (Dec 2026):** Graphite and lime replaces the teal and mint palette below. Primary (buttons, completed links) near-black graphite `#18181B`; accent (today's link, highlights) lime `#84CC16`; light tint `#F7FEE7`; light chain links on dark cards `#D9F99D`. Background, cards, text, slate and warm amber for slips stay the same. Use graphite, never lime, for text on white, since lime is too light to read. **Chain colours (Dee, Dec 18 2026):** done links and clean days are lime `#84CC16` (`#A3E635` in dark mode), including on dark cards and share cards. Today's link, while it's waiting for an answer, is graphite `#18181B` with a dashed outline (near-white in dark mode). Frozen days stay sky blue `#38BDF8` and dotted. A slip ends the chain, and the old chain shows in amber on the slip screen, never red. Paused days add no link: they're grey in the calendar, with an outline.
 - **Custom challenge length:** 2 to 365 days or an end date, available on Free
 - **Name:** Clean Chain
 - **Colours, font and logo idea:** section 5

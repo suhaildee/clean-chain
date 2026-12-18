@@ -123,7 +123,7 @@ export default function Finished() {
         <Muted style={{ textAlign: 'center' }}>
           {length && v.cleanDays >= length ? `No ${without}, all the way through.` : `That's ${v.cleanDays} days you chose differently.`}
         </Muted>
-        <Chain links={Math.max(v.longest, 1)} color={c.accent} />
+        <Chain links={Math.max(v.longest, 1)} />
         <Body>
           Longest chain: <Body style={{ fontWeight: '700' }}>{v.longest}</Body> {v.longest === 1 ? 'day' : 'days'}
         </Body>

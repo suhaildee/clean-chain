@@ -82,7 +82,7 @@ export default function GroupMilestone() {
           </View>
         )}
         <View style={{ marginVertical: 14 }}>
-          <Chain links={Math.min(n, 10)} color={c.primary} max={10} align="center" />
+          <Chain links={Math.min(n, 10)} max={10} align="center" />
         </View>
         {others.length > 0 && (
           <View style={{ alignSelf: 'stretch', gap: 10, alignItems: 'center' }}>

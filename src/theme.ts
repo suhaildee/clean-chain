@@ -2,7 +2,8 @@ import { Platform, useColorScheme } from 'react-native';
 
 /**
  * "Graphite and lime" (Dee's pick, Dec 2026, renders board 10): near-black
- * buttons and chain, lime for today's link. Slips stay amber, never red.
+ * buttons, lime chain links. Today's link, still to answer, is graphite
+ * (Dee, Dec 18 2026). Slips stay amber, never red.
  */
 const light = {
   primary: '#18181B',
@@ -22,7 +23,13 @@ const light = {
   amberBg: '#FEF3C7',
   freeze: '#38BDF8',
   freezeBg: 'rgba(56,189,248,.12)',
-  linkOnPrimary: '#D9F99D',
+  /** Done links in the chain, and clean days. */
+  chain: '#84CC16',
+  /** Text on a chain-coloured fill. */
+  onChain: '#1A2E05',
+  /** Today's link while it's still waiting for an answer. */
+  chainPending: '#18181B',
+  linkOnPrimary: '#84CC16',
   /** Soft glow behind a new link. */
   glow: 'rgba(132,204,22,0.3)',
   halo: '#ECFCCB',
@@ -47,6 +54,8 @@ const dark: typeof light = {
   amber: '#FBBF24',
   amberText: '#FBBF24',
   amberBg: 'rgba(251,191,36,0.14)',
+  chain: '#A3E635',
+  chainPending: '#F4F4F5',
   linkOnPrimary: '#1A2E05',
   glow: 'rgba(163,230,53,0.3)',
   halo: 'rgba(163,230,53,0.14)',

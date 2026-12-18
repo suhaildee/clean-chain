@@ -30,12 +30,12 @@ export function Heatmap({ v }: { v: ChallengeView }) {
   const weeks = monthGrid(month, v.days, v.today);
 
   const fill: Record<DayState, { bg: string; fg: string; border?: string }> = {
-    clean: { bg: c.primary, fg: c.onPrimary },
+    clean: { bg: c.chain, fg: c.onChain },
     slipped: { bg: c.amber, fg: '#3B2200' },
     frozen: { bg: c.freeze, fg: '#082F49' },
     paused: { bg: c.track, fg: c.muted, border: c.borderStrong },
     missed: { bg: c.track, fg: c.muted },
-    pending: { bg: 'transparent', fg: c.text, border: c.accent },
+    pending: { bg: 'transparent', fg: c.text, border: c.chainPending },
   };
 
   const arrow = (dir: -1 | 1, enabled: boolean) => (
@@ -83,7 +83,7 @@ export function Heatmap({ v }: { v: ChallengeView }) {
                     backgroundColor: f ? f.bg : cell.date ? c.bg : 'transparent',
                     borderWidth: cell.today || f?.border ? 1.5 : 0,
                     borderStyle: cell.today ? 'dashed' : 'solid',
-                    borderColor: cell.today ? c.accent : f?.border,
+                    borderColor: cell.today ? c.chainPending : f?.border,
                   }}>
                   {cell.day != null && (
                     <Text style={{ fontSize: 12, fontWeight: '600', color: f ? f.fg : c.muted, opacity: f ? 1 : 0.6 }}>{cell.day}</Text>
@@ -95,7 +95,7 @@ export function Heatmap({ v }: { v: ChallengeView }) {
         ))}
       </Animated.View>
       <Row style={{ gap: 14, flexWrap: 'wrap' }}>
-        <Key color={c.primary} label="Clean" />
+        <Key color={c.chain} label="Clean" />
         <Key color={c.amber} label="Slipped" />
         <Key color={c.freeze} label="Frozen" />
         <Key color={c.track} label="Missed" />
