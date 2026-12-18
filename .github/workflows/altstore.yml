@@ -18,7 +18,8 @@ concurrency:
 
 jobs:
   ipa:
-    runs-on: xcode-27
+    # xcode-27 runners stopped being assigned on Dec 18 2026; macos-26 with its newest Xcode instead.
+    runs-on: macos-26
     timeout-minutes: 60
     env:
       # Public values (they ship inside the app anyway). Supabase protects data with RLS.
@@ -29,6 +30,12 @@ jobs:
       EXPO_PUBLIC_TEST_BUILD: '1'
     steps:
       - uses: actions/checkout@v4
+
+      - name: Use the newest Xcode on the runner
+        run: |
+          X="$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)"
+          sudo xcode-select -s "$X"
+          xcodebuild -version
 
       - uses: actions/setup-node@v4
         with:
