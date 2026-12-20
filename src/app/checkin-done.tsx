@@ -51,7 +51,7 @@ export default function CheckinDone() {
           <CountUp
             to={v.dayNo}
             format={(n) => `Day ${n}.`}
-            ms={700}
+            ms={1000}
             style={{ fontSize: 48, lineHeight: 52, fontWeight: '900' }}
           />
           <Heading style={{ fontSize: 26, marginTop: 4 }}>Link added.</Heading>

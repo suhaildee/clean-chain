@@ -127,7 +127,7 @@ export function MoneyChart({ v }: { v: ChallengeView }) {
       <Row style={{ justifyContent: 'space-between', alignItems: 'flex-end' }}>
         <View>
           <Muted style={{ fontSize: 13, fontWeight: '600', letterSpacing: 0.5 }}>MONEY KEPT</Muted>
-          <CountUp to={total} format={formatMoney} ms={1100} style={{ fontSize: 32, color: c.primary }} />
+          <CountUp to={total} format={formatMoney} ms={1500} style={{ fontSize: 32, color: c.primary }} />
         </View>
         <Muted style={{ fontSize: 13 }}>{v.cleanDays === 1 ? '1 clean day' : `${v.cleanDays} clean days`}</Muted>
       </Row>

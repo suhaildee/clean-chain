@@ -10,6 +10,9 @@ import { useReducedMotion } from 'react-native-reanimated';
 import type { LottieDoc } from '@/lib/lottie';
 import { useColors, type Colors } from '@/theme';
 
+/** Played a little slower than drawn (Dee, Dec 20 2026: calmer). */
+const SPEED = 0.7;
+
 export function Motion({
   scene,
   style,
@@ -29,6 +32,7 @@ export function Motion({
         style={{ flex: 1 }}
         autoPlay={!reduced}
         loop={false}
+        speed={SPEED}
         progress={reduced ? 1 : undefined}
         resizeMode="contain"
       />

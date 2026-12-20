@@ -79,7 +79,7 @@ export default function Milestone() {
         <Muted style={{ textAlign: 'center' }}>{sub}</Muted>
         {kind === 'complete' && kept && (
           <View style={{ alignItems: 'center', marginTop: 6 }} accessibilityRole="summary">
-            <CountUp to={kept.mine} format={formatMoney} ms={1200} style={{ fontSize: 34, lineHeight: 40, color: c.primary }} />
+            <CountUp to={kept.mine} format={formatMoney} ms={1600} style={{ fontSize: 34, lineHeight: 40, color: c.primary }} />
             <Muted>kept, not spent</Muted>
             {kept.group != null && <Muted style={{ marginTop: 4 }}>Your group kept {formatMoney(kept.group)} together.</Muted>}
           </View>

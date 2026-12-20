@@ -76,7 +76,7 @@ export default function GroupMilestone() {
         </Muted>
         {kind === 'group_complete' && groupKept != null && (
           <View style={{ alignItems: 'center' }}>
-            <CountUp to={groupKept} format={formatMoney} ms={1200} style={{ fontSize: 34, lineHeight: 40, color: c.primary }} />
+            <CountUp to={groupKept} format={formatMoney} ms={1600} style={{ fontSize: 34, lineHeight: 40, color: c.primary }} />
             <Muted>kept together, not spent</Muted>
           </View>
         )}

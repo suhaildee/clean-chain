@@ -109,7 +109,7 @@ function usePressScale() {
 export function CountUp({
   to,
   format = String,
-  ms = 900,
+  ms = 1300,
   style,
 }: {
   to: number;

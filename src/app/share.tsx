@@ -144,7 +144,7 @@ export default function SharePicker() {
           result: 'base64',
         });
         const last = i === steps.length - 1;
-        frames.push(jpegFrame(b64, i === 0 ? 400 : last ? 2800 : 70));
+        frames.push(jpegFrame(b64, i === 0 ? 500 : last ? 3000 : 100));
       }
     } finally {
       setFrame(null);
