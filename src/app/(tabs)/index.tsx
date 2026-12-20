@@ -1,10 +1,10 @@
 import { router, useFocusEffect } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Pressable, Share, Text, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring, ZoomIn } from 'react-native-reanimated';
 
-import { CheckinCard } from '@/components/CheckinCard';
+import { CardPager } from '@/components/CardPager';
 import { FriendMilestones } from '@/components/Cheers';
 import { Body, Button, Card, CountUp, Heading, Muted, Num, ProgressBar, Row, Screen, Tag, Title } from '@/components/ui';
 import { groupMilestonesNow } from '@/lib/chain';
@@ -37,8 +37,14 @@ export default function Home() {
     () => challenges.filter((x) => isActive(x, now)).map((x) => viewChallenge(x, now, settings)),
     [challenges, now, settings],
   );
-  // Ask about the challenge that still needs an answer first. One on hold (Pro ended) never leads.
-  const main = views.find((v) => !v.onHold && v.toAnswer.length > 0) ?? views.find((v) => !v.onHold) ?? views[0];
+  // The card swiped to, if any. Otherwise ask about the challenge that still
+  // needs an answer first. One on hold (Pro ended) never leads.
+  const [pickedId, setPickedId] = useState<string | null>(null);
+  const main =
+    views.find((v) => v.c.id === pickedId) ??
+    views.find((v) => !v.onHold && v.toAnswer.length > 0) ??
+    views.find((v) => !v.onHold) ??
+    views[0];
 
   // A group milestone shows to every member on their next visit to Home. The
   // short wait lets a check-in's own screen open first; leaving Home cancels it.
@@ -83,7 +89,7 @@ export default function Home() {
         </Card>
       ) : (
         <>
-          <CheckinCard v={main} now={now} />
+          <CardPager views={views} selected={main} onSelect={setPickedId} now={now} />
 
           <FriendMilestones views={views} today={main.today} />
 

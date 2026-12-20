@@ -211,6 +211,7 @@ Dee approved these on Dec 15 2026. Group slips keep working as in section 4.
 - **Nudges:** one quiet "nudge" a day to a friend who hasn't checked in yet. Preset text only.
 
 ### Check-ins
+- **Where (Dee, Dec 20 2026):** on Home, the top card is one check-in card per challenge, with that challenge's chain and streak freezes inside it. Swipe sideways between challenges; dots show how many there are, and the money and freeze rows follow the card showing. It opens on the challenge that still needs an answer. The list below shows each challenge's chain and today's state (Answer, ✓ Done, Fresh start). Each challenge's own page has the same Clean / I slipped card too.
 - **Undo:** an answer can be undone for 5 minutes. Today's answer can be changed until the noon late check-in cutoff the next day.
 - **Travel:** days follow the phone's current local date and time zone, so travelling never creates a double or a missing day.
 - **Pause (Pro):** pause a challenge for up to 7 days in a row. Paused days don't count and don't break the chain. Not available for group challenges.

@@ -14,7 +14,8 @@ import { Chain } from './Chain';
 import { Button, Card, Muted, Row, Tag, Title } from './ui';
 
 /** "Clean today?" with two big buttons. Asks about yesterday first if it's still open. */
-export function CheckinCard({ v, now }: { v: ChallengeView; now: Date }) {
+/** `chain` false leaves out the chain footer, where the screen already shows the chain (the challenge screen). */
+export function CheckinCard({ v, now, chain = true }: { v: ChallengeView; now: Date; chain?: boolean }) {
   const c = useColors();
   // Changing an answer: allowed while the day is still open (until noon the next day).
   const [editing, setEditing] = useState<LocalDate | null>(null);
@@ -53,7 +54,7 @@ export function CheckinCard({ v, now }: { v: ChallengeView; now: Date }) {
           <Title style={{ fontSize: 24, lineHeight: 30, flex: 1 }}>Taking a break.</Title>
         </Row>
         <Muted>Your chain is safe until {longLabel(pause.to)}. Check-ins start again the day after.</Muted>
-        <ChainFooter v={v} />
+        {chain && <ChainFooter v={v} />}
       </Card>
     );
   }
@@ -88,7 +89,7 @@ export function CheckinCard({ v, now }: { v: ChallengeView; now: Date }) {
             </Pressable>
           )}
         </Row>
-        <ChainFooter v={v} />
+        {chain && <ChainFooter v={v} />}
       </Card>
     );
   }
@@ -113,7 +114,7 @@ export function CheckinCard({ v, now }: { v: ChallengeView; now: Date }) {
         <Button title="I slipped" kind="secondary" onPress={() => answer('slipped')} style={{ flex: 1, paddingHorizontal: 8 }} />
       </View>
       {editing && <Button kind="ghost" title="Keep my answer" onPress={() => setEditing(null)} />}
-      <ChainFooter v={v} />
+      {chain && <ChainFooter v={v} />}
     </Card>
   );
 }

@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { ActionSheetIOS, Alert, Pressable, Share, Switch, Text, TextInput, View } from 'react-native';
 
 import { Chain } from '@/components/Chain';
-import { OnHoldCard } from '@/components/CheckinCard';
+import { CheckinCard, OnHoldCard } from '@/components/CheckinCard';
 import { AmountField, parseAmount, PeriodPicker } from '@/components/SpendInput';
 import { Body, Button, Card, Muted, Num, ProgressBar, Row, Screen, Tag } from '@/components/ui';
 import { endDate, MAX_PAUSE_DAYS } from '@/lib/chain';
@@ -215,6 +215,9 @@ export default function ChallengeDetail() {
           <Chain links={v.chain} color={c.linkOnPrimary} />
         </Card>
       )}
+
+      {/* Check in right here too (Dee, Dec 20 2026). */}
+      {!v.onHold && isActive(challenge, now) && <CheckinCard v={v} now={now} chain={false} />}
 
       {v.total ? (
         <View style={{ gap: 8 }}>
