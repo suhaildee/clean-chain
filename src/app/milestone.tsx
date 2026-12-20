@@ -100,15 +100,15 @@ export default function Milestone() {
             shadowOffset: { width: 0, height: 18 },
           }}
           accessibilityLabel="Preview of your share card">
-          <Body style={{ color: '#fff', opacity: 0.85, fontSize: 13, fontWeight: '700', letterSpacing: 0.5 }}>CLEAN CHAIN</Body>
+          <Body style={{ color: c.onPrimary, opacity: 0.85, fontSize: 13, fontWeight: '700', letterSpacing: 0.5 }}>CLEAN CHAIN</Body>
           <View>
-            <Body style={{ color: '#fff', fontFamily: rounded, fontWeight: '900', fontSize: 46, lineHeight: 50 }}>
+            <Body style={{ color: c.onPrimary, fontFamily: rounded, fontWeight: '900', fontSize: 46, lineHeight: 50 }}>
               {kind === 'money' ? big : `${n} days`}
             </Body>
-            <Body style={{ color: '#fff', opacity: 0.9 }}>{kind === 'money' ? 'kept' : `without ${without}`}</Body>
+            <Body style={{ color: c.onPrimary, opacity: 0.9 }}>{kind === 'money' ? 'kept' : `without ${without}`}</Body>
           </View>
           <Chain links={Math.min(kind === 'money' ? 8 : n, 8)} color={c.linkOnPrimary} scale={0.75} max={8} />
-          <Body style={{ color: '#fff', opacity: 0.85, fontSize: 13 }}>One link a day.</Body>
+          <Body style={{ color: c.onPrimary, opacity: 0.85, fontSize: 13 }}>One link a day.</Body>
         </View>
       </View>
     </Screen>

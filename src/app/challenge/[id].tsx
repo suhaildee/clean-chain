@@ -171,7 +171,7 @@ export default function ChallengeDetail() {
         <Card style={{ backgroundColor: c.primary, gap: 10 }}>
           <Text
             style={{
-              color: '#fff',
+              color: c.onPrimary,
               opacity: 0.85,
               fontSize: 13,
               fontWeight: '700',
@@ -179,7 +179,7 @@ export default function ChallengeDetail() {
             }}>
             GROUP CHAIN
           </Text>
-          <Text style={{ color: '#fff' }}>
+          <Text style={{ color: c.onPrimary }}>
             <Text style={{ fontFamily: rounded, fontSize: 52, fontWeight: '900' }}>{v.group.chain}</Text>
             <Text style={{ fontSize: 18, fontWeight: '600' }}>
               {' '}
@@ -197,7 +197,7 @@ export default function ChallengeDetail() {
         <Card style={{ backgroundColor: c.primary, gap: 10 }}>
           <Text
             style={{
-              color: '#fff',
+              color: c.onPrimary,
               opacity: 0.85,
               fontSize: 13,
               fontWeight: '700',
@@ -205,7 +205,7 @@ export default function ChallengeDetail() {
             }}>
             YOUR CHAIN
           </Text>
-          <Text style={{ color: '#fff' }}>
+          <Text style={{ color: c.onPrimary }}>
             <Text style={{ fontFamily: rounded, fontSize: 52, fontWeight: '900' }}>{v.chain}</Text>
             <Text style={{ fontSize: 18, fontWeight: '600' }}> {v.chain === 1 ? 'day' : 'days'} in a row</Text>
           </Text>
