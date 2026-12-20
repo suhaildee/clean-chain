@@ -4,10 +4,9 @@ import { useCallback, useMemo } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring, ZoomIn } from 'react-native-reanimated';
 
-import { Chain } from '@/components/Chain';
 import { CheckinCard } from '@/components/CheckinCard';
 import { FriendMilestones } from '@/components/Cheers';
-import { Body, Button, Card, CountUp, Heading, Muted, Num, ProgressBar, Row, Screen, Tag, Title } from '@/components/ui';
+import { Body, Button, Card, CountUp, Heading, Muted, Num, Row, Screen, Tag, Title } from '@/components/ui';
 import { groupMilestonesNow } from '@/lib/chain';
 import { ChallengeView, viewChallenge } from '@/lib/challengeView';
 import { longLabel } from '@/lib/dates';
@@ -97,30 +96,6 @@ export default function Home() {
             </Pressable>
           )}
 
-          <Card>
-            <Row style={{ justifyContent: 'space-between', alignItems: 'baseline' }}>
-              <Body style={{ fontWeight: '600' }}>Your chain</Body>
-              <CountUp to={main.chain} format={(n) => `${n} ${n === 1 ? 'link' : 'links'}`} style={{ fontSize: 22, color: c.primary }} />
-            </Row>
-            <Chain links={main.chain} tail={main.todayAnswered ? null : 'today'} />
-            <Row style={{ justifyContent: 'space-between' }}>
-              <Muted style={{ fontSize: 14 }}>
-                {!main.todayAnswered
-                  ? "Today's link is waiting"
-                  : main.c.checkins.some((x) => x.date === main.today && x.status === 'slipped')
-                    ? 'Starting fresh tomorrow'
-                    : 'Link added today'}
-              </Muted>
-              <Muted style={{ fontSize: 14 }}>
-                {main.left == null
-                  ? `Day ${main.dayNo}`
-                  : main.left === 0
-                    ? 'Last day'
-                    : `${main.left} ${main.left === 1 ? 'day' : 'days'} left`}
-              </Muted>
-            </Row>
-          </Card>
-
           {(main.freezable || (!isPro && main.missedYesterday)) && (
             <Card style={{ gap: 10 }}>
               <Row>
@@ -208,13 +183,12 @@ export default function Home() {
                     {v.onHold ? 'On hold' : `${withWhom(v)} · Day ${v.dayNo}${v.total ? ` of ${v.total}` : ''}`}
                   </Muted>
                 </View>
-                {v.total ? (
-                  <View style={{ width: 60 }}>
-                    <ProgressBar value={v.progress} />
-                  </View>
-                ) : (
-                  <Num style={{ color: c.primary, fontSize: 17 }}>{v.chain}</Num>
-                )}
+                <TodayChip v={v} />
+                <Num
+                  style={{ color: c.primary, fontSize: 17, minWidth: 22, textAlign: 'right' }}
+                  accessibilityLabel={`${v.chain}-day chain`}>
+                  {v.chain}
+                </Num>
                 <SymbolView name="chevron.right" tintColor={c.muted} size={14} />
               </Card>
             </Pressable>
@@ -297,6 +271,27 @@ function Avatars({ names }: { names: string[] }) {
           <Text style={{ fontSize: 15 }}>{e}</Text>
         </View>
       ))}
+    </View>
+  );
+}
+
+/** Today's answer for a challenge in the list: waiting, done, or a fresh start after a slip. */
+function TodayChip({ v }: { v: ChallengeView }) {
+  const c = useColors();
+  if (v.onHold) return null;
+  const slipped = v.c.checkins.some((x) => x.date === v.today && x.status === 'slipped');
+  const [label, bg, fg] =
+    v.toAnswer.length > 0
+      ? ['Answer', c.text, c.bg]
+      : slipped
+        ? ['Fresh start', c.amberBg, c.amberText]
+        : v.todayAnswered
+          ? ['✓ Done', c.tint, c.primary]
+          : [null, '', ''];
+  if (!label) return null;
+  return (
+    <View style={{ backgroundColor: bg, borderRadius: 10, paddingHorizontal: 9, paddingVertical: 5 }}>
+      <Text style={{ color: fg, fontSize: 12, fontWeight: '700' }}>{label}</Text>
     </View>
   );
 }

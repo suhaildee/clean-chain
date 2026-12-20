@@ -9,6 +9,8 @@ import { LocalDate, longLabel } from '@/lib/dates';
 import { checkIn, currentPause, keepChallenge } from '@/store/store';
 import { useColors } from '@/theme';
 
+import { Chain } from './Chain';
+
 import { Button, Card, Muted, Row, Tag, Title } from './ui';
 
 /** "Clean today?" with two big buttons. Asks about yesterday first if it's still open. */
@@ -51,6 +53,7 @@ export function CheckinCard({ v, now }: { v: ChallengeView; now: Date }) {
           <Title style={{ fontSize: 24, lineHeight: 30, flex: 1 }}>Taking a break.</Title>
         </Row>
         <Muted>Your chain is safe until {longLabel(pause.to)}. Check-ins start again the day after.</Muted>
+        <ChainFooter v={v} />
       </Card>
     );
   }
@@ -85,6 +88,7 @@ export function CheckinCard({ v, now }: { v: ChallengeView; now: Date }) {
             </Pressable>
           )}
         </Row>
+        <ChainFooter v={v} />
       </Card>
     );
   }
@@ -109,6 +113,7 @@ export function CheckinCard({ v, now }: { v: ChallengeView; now: Date }) {
         <Button title="I slipped" kind="secondary" onPress={() => answer('slipped')} style={{ flex: 1, paddingHorizontal: 8 }} />
       </View>
       {editing && <Button kind="ghost" title="Keep my answer" onPress={() => setEditing(null)} />}
+      <ChainFooter v={v} />
     </Card>
   );
 }
@@ -137,5 +142,21 @@ export function OnHoldCard({ v }: { v: ChallengeView }) {
       <Button title="Renew Pro" icon="sparkles" onPress={() => router.push({ pathname: '/paywall', params: { reason: 'renew' } })} />
       <Button kind="secondary" title={`Check in to this ${kind} instead`} onPress={() => keepChallenge(v.c)} />
     </Card>
+  );
+}
+
+/** This challenge's own chain, inside its card, so it's clear which challenge it belongs to. */
+function ChainFooter({ v }: { v: ChallengeView }) {
+  const c = useColors();
+  return (
+    <View style={{ gap: 8, borderTopWidth: 1, borderTopColor: c.border, paddingTop: 12, marginTop: 2 }}>
+      <Row style={{ justifyContent: 'space-between', alignItems: 'baseline' }}>
+        <Text style={{ color: c.text, fontSize: 15, fontWeight: '600' }}>{v.chain === 0 ? 'New chain' : `${v.chain}-day chain`}</Text>
+        <Muted style={{ fontSize: 14 }}>
+          {v.left == null ? `Day ${v.dayNo}` : v.left === 0 ? 'Last day' : `${v.left} ${v.left === 1 ? 'day' : 'days'} left`}
+        </Muted>
+      </Row>
+      <Chain links={v.chain} tail={v.todayAnswered ? null : 'today'} />
+    </View>
   );
 }
