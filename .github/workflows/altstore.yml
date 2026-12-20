@@ -86,7 +86,7 @@ jobs:
 
       - name: Add the update to the AltStore source
         run: |
-          git fetch origin main && git checkout -B main origin/main
+          git fetch origin main && git checkout -f -B main origin/main
           node scripts/altstore-source.mjs "${{ steps.v.outputs.version }}" "${{ steps.v.outputs.build }}" \
             "https://github.com/${{ github.repository }}/releases/download/build-${{ steps.v.outputs.build }}/CleanChain.ipa" \
             "${{ steps.ipa.outputs.size }}"
