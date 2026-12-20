@@ -125,6 +125,8 @@ export interface Settings {
   currency?: string;
   /** Test builds only: Pro switched on by hand in Settings. */
   testPro?: boolean;
+  /** Which shared test account this phone is signed in as (test builds only). */
+  testUser?: number;
   remindersOn: boolean;
 }
 

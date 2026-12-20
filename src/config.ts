@@ -33,6 +33,8 @@ export const config = {
    * building; App Store builds leave it unset, so the switch never shows there.
    */
   testBuild: __DEV__ || process.env.EXPO_PUBLIC_TEST_BUILD === '1',
+  /** Password of the shared test accounts (tester1-3@test.cleanchain.invalid). Test phase only: delete those accounts before launch. */
+  testPassword: process.env.EXPO_PUBLIC_TEST_PASSWORD ?? '',
   /** Brief, section 6: free is one solo challenge plus one group (joined ones too) of up to 3 people. */
   free: {
     maxGroupMembers: 3,

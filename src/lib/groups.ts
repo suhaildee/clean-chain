@@ -21,6 +21,7 @@ import {
   addNudged,
   addSentCheers,
   setUserId,
+  updateSettings,
 } from '@/store/store';
 import type { Challenge, CheerKind, Member } from '@/store/types';
 
@@ -123,6 +124,22 @@ export async function restoreSession(): Promise<void> {
 export async function signOut(): Promise<void> {
   await supabase.auth.signOut();
   setUserId(null);
+  if (getState().settings.testUser) updateSettings({ testUser: undefined });
+}
+
+/** Test builds only: sign in as one of the shared test accounts, so groups can be tried without Apple or Google. */
+export async function signInAsTester(n: number): Promise<string> {
+  if (!config.testBuild || !config.testPassword) throw new Error('Test accounts aren’t set up in this build.');
+  if (getState().userId) await supabase.auth.signOut();
+  const { data, error } = await supabase.auth.signInWithPassword({
+    email: `tester${n}@test.cleanchain.invalid`,
+    password: config.testPassword,
+  });
+  if (error) throw error;
+  updateSettings({ testUser: n });
+  const id = await afterSignIn(data.user.id, `Tester ${n}`);
+  await syncGroups().catch(() => {});
+  return id;
 }
 
 /** Deletes the account and all its data on the server, then everything on the phone (brief, section 8). */
