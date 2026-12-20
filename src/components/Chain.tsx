@@ -23,9 +23,11 @@ interface Props {
   /** Most links to draw before summarising with "+N". */
   max?: number;
   align?: 'flex-start' | 'center';
+  /** No fade-in (share cards, which are captured as images). */
+  still?: boolean;
 }
 
-export function Chain({ links, tail = null, frozenAt = [], color, scale = 1, max = 30, align = 'flex-start' }: Props) {
+export function Chain({ links, tail = null, frozenAt = [], color, scale = 1, max = 30, align = 'flex-start', still = false }: Props) {
   const c = useColors();
   const base = color ?? c.chain;
   const hidden = Math.max(0, links - max);
@@ -43,7 +45,7 @@ export function Chain({ links, tail = null, frozenAt = [], color, scale = 1, max
       accessibilityLabel={`Chain of ${links} ${links === 1 ? 'link' : 'links'}`}>
       {hidden > 0 && <Text style={[styles.more, { color: c.muted, fontSize: 13 * scale }]}>+{hidden}</Text>}
       {items.map((it, i) => (
-        <Link key={i} index={i} kind={it.kind} color={it.col} scale={scale} first={i === 0} joined={i < items.length - 1} />
+        <Link key={i} index={i} kind={it.kind} color={it.col} scale={scale} first={i === 0} joined={i < items.length - 1} still={still} />
       ))}
     </View>
   );
@@ -56,7 +58,9 @@ function Link({
   scale,
   first,
   joined,
+  still,
 }: {
+  still: boolean;
   index: number;
   kind: LinkKind;
   color: string;
@@ -76,7 +80,7 @@ function Link({
   return (
     // Links fade in one after another, left to right, when the chain first shows.
     <Reanimated.View
-      entering={kind === 'new' ? undefined : FadeIn.duration(260).delay(Math.min(index, 30) * 22)}
+      entering={kind === 'new' || still ? undefined : FadeIn.duration(260).delay(Math.min(index, 30) * 22)}
       style={{ flexDirection: 'row', alignItems: 'center', marginLeft: first ? 0 : -4 * s }}>
       <Animated.View
         style={{

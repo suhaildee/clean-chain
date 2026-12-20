@@ -7,7 +7,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withSpring, ZoomIn } from '
 import { Chain } from '@/components/Chain';
 import { CheckinCard } from '@/components/CheckinCard';
 import { FriendMilestones } from '@/components/Cheers';
-import { Body, Button, Card, Heading, Muted, Num, ProgressBar, Row, Screen, Tag, Title } from '@/components/ui';
+import { Body, Button, Card, CountUp, Heading, Muted, Num, ProgressBar, Row, Screen, Tag, Title } from '@/components/ui';
 import { groupMilestonesNow } from '@/lib/chain';
 import { ChallengeView, viewChallenge } from '@/lib/challengeView';
 import { longLabel } from '@/lib/dates';
@@ -100,9 +100,11 @@ export default function Home() {
           <Card>
             <Row style={{ justifyContent: 'space-between', alignItems: 'baseline' }}>
               <Body style={{ fontWeight: '600' }}>Your chain</Body>
-              <Num style={{ fontSize: 22, color: c.primary }}>
-                {main.chain} {main.chain === 1 ? 'link' : 'links'}
-              </Num>
+              <CountUp
+                to={main.chain}
+                format={(n) => `${n} ${n === 1 ? 'link' : 'links'}`}
+                style={{ fontSize: 22, color: c.primary }}
+              />
             </Row>
             <Chain links={main.chain} tail={main.todayAnswered ? null : 'today'} />
             <Row style={{ justifyContent: 'space-between' }}>
@@ -171,7 +173,7 @@ export default function Home() {
             <Card style={{ flexDirection: 'row', alignItems: 'center' }}>
               <SymbolView name="banknote" tintColor={c.primary} size={24} />
               <Body style={{ flex: 1 }}>Money kept</Body>
-              <Num style={{ fontSize: 22, color: c.primary }}>{formatMoney(main.money)}</Num>
+              <CountUp to={main.money} format={formatMoney} style={{ fontSize: 22, color: c.primary }} />
             </Card>
           ) : null}
 

@@ -2,6 +2,8 @@
  * Share picker (brief, section 5a): live card preview, format, what the card
  * shows, an editable caption and the share targets. The card is captured on
  * the phone; nothing is uploaded. Cards never show slips or resets.
+ * Animated cards (Dee, Dec 20 2026): the number counts up and the chain grows,
+ * captured frame by frame and sent as a GIF. Instagram Stories gets the still card.
  */
 import { router, useLocalSearchParams } from 'expo-router';
 import { SymbolView, type SFSymbol } from 'expo-symbols';
@@ -13,6 +15,7 @@ import { CARD_WIDTH, cardHeight, ShareCard, type CardContent, type CardFormat, t
 import { Body, Muted, Screen } from '@/components/ui';
 import { config } from '@/config';
 import { viewChallenge } from '@/lib/challengeView';
+import { countSteps, jpegFrame, saveGif, type Frame } from '@/lib/gif';
 import { habitWithout } from '@/lib/habits';
 import { formatMoney } from '@/lib/money';
 import { shareCard, ShareUnavailable, type ShareTarget } from '@/lib/share';
@@ -37,6 +40,12 @@ const TARGETS: { id: ShareTarget; label: string; icon: SFSymbol }[] = [
   { id: 'more', label: 'More', icon: 'ellipsis' },
 ];
 
+/** GIF width in px. Smaller than the PNG so it stays quick to make and send. */
+const GIF_WIDTH = 450;
+
+/** Wait until React has drawn the latest state. */
+const nextPaint = () => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
+
 function firstName(n: string) {
   return n.trim().split(/\s+/)[0] ?? n;
 }
@@ -60,6 +69,9 @@ export default function SharePicker() {
   const [showFriends, setShowFriends] = useState(false);
   const [caption, setCaption] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [animated, setAnimated] = useState(true);
+  /** While making a GIF: the number and links shown in the frame being captured. */
+  const [frame, setFrame] = useState<{ big: string; links: number } | null>(null);
   const cardRef = useRef<CardRef>(null);
 
   if (!challenge) return null;
@@ -112,18 +124,50 @@ export default function SharePicker() {
   const previewScale = Math.min(1, (width - 40) / CARD_WIDTH, format === 'square' ? 1 : 300 / cardHeight(format));
   const h = cardHeight(format);
 
+  /** The number counts up and the chain grows, then the card holds before it loops. */
+  async function makeGif(): Promise<string> {
+    const frames: Frame[] = [];
+    const steps = [0, ...countSteps(14)];
+    try {
+      for (const [i, e] of steps.entries()) {
+        const value = n * e;
+        setFrame({
+          big: kind === 'money' ? formatMoney(Math.round(value * 100) / 100) : String(Math.round(value)),
+          links: Math.round(content.links * e),
+        });
+        await nextPaint();
+        const b64 = await captureRef(cardRef, {
+          format: 'jpg',
+          quality: 0.92,
+          width: GIF_WIDTH,
+          height: Math.round((GIF_WIDTH * h) / CARD_WIDTH),
+          result: 'base64',
+        });
+        const last = i === steps.length - 1;
+        frames.push(jpegFrame(b64, i === 0 ? 400 : last ? 2800 : 70));
+      }
+    } finally {
+      setFrame(null);
+    }
+    await nextPaint();
+    return saveGif(frames);
+  }
+
   async function send(t: ShareTarget) {
     if (busy || !cardRef.current) return;
     setBusy(true);
     try {
-      // Instagram Stories wants 9:16; the other targets use the chosen format.
-      const uri = await captureRef(cardRef, {
-        format: 'png',
-        quality: 1,
-        width: 1080,
-        height: Math.round((1080 * h) / CARD_WIDTH),
-        result: 'tmpfile',
-      });
+      // Instagram Stories wants a still 9:16 image; the other targets use the chosen format.
+      const uri =
+        animated && t !== 'instagram'
+          ? await makeGif()
+          : await captureRef(cardRef, {
+              format: 'png',
+              quality: 1,
+              width: 1080,
+              height: Math.round((1080 * h) / CARD_WIDTH),
+              result: 'tmpfile',
+            });
       await shareCard(t, uri, text, link);
     } catch (e) {
       if (e instanceof ShareUnavailable) Alert.alert('Not available yet', `${e.message} Try "More" to use the share sheet.`);
@@ -153,7 +197,7 @@ export default function SharePicker() {
         }}
         accessibilityLabel={`Card preview: ${content.big} ${content.unit}${content.habitLine ? ` ${content.habitLine}` : ''}`}>
         <View style={{ transform: [{ scale: previewScale }], transformOrigin: 'top left' }}>
-          <ShareCard ref={cardRef} content={content} format={format} />
+          <ShareCard ref={cardRef} content={frame ? { ...content, ...frame } : content} format={format} />
         </View>
       </View>
 
@@ -182,6 +226,7 @@ export default function SharePicker() {
       </View>
 
       <View style={{ backgroundColor: c.card, borderRadius: 16, paddingHorizontal: 16, paddingVertical: 4 }}>
+        <Toggle label="Animate it (GIF)" value={animated} onChange={setAnimated} />
         <Toggle label="Show the habit" value={showHabit} onChange={setShowHabit} />
         {canMoney && <Toggle label="Show money kept" value={showMoney} onChange={setShowMoney} />}
         {canFriends && <Toggle label="Show friends' names" value={showFriends} onChange={setShowFriends} />}
@@ -233,7 +278,13 @@ export default function SharePicker() {
           </Pressable>
         ))}
       </View>
-      <Muted style={{ fontSize: 12, textAlign: 'center' }}>Your card is made on your phone. Nothing is posted until you tap share.</Muted>
+      <Muted style={{ fontSize: 12, textAlign: 'center' }}>
+        {busy && animated
+          ? 'Making your GIF…'
+          : animated
+            ? 'Stories gets the still card. Your card is made on your phone and nothing is posted until you tap share.'
+            : 'Your card is made on your phone. Nothing is posted until you tap share.'}
+      </Muted>
     </Screen>
   );
 }

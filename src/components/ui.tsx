@@ -1,6 +1,6 @@
 /** Small building blocks for the Daylight design (Option A). */
 import { SymbolView, type SFSymbol } from 'expo-symbols';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextProps, View, ViewStyle } from 'react-native';
 import Animated, {
   FadeInDown,
@@ -102,7 +102,10 @@ function usePressScale() {
   };
 }
 
-/** A big number that counts up from 0 when it first shows (straight to the value with Reduce Motion). */
+/**
+ * A number that counts up from 0 when it first shows, and glides from the old
+ * value to the new one when it changes (straight to the value with Reduce Motion).
+ */
 export function CountUp({
   to,
   format = String,
@@ -116,14 +119,18 @@ export function CountUp({
 }) {
   const reduced = useReducedMotion();
   const [shown, setShown] = useState(0);
+  const now = useRef(0);
   useEffect(() => {
     if (reduced) return;
     let raf = 0;
+    const from = now.current;
     const start = Date.now();
     const tick = () => {
       const t = Math.min(1, (Date.now() - start) / ms);
       const eased = 1 - Math.pow(1 - t, 3);
-      setShown(t === 1 ? to : Number.isInteger(to) ? Math.round(to * eased) : to * eased);
+      const v = from + (to - from) * eased;
+      now.current = t === 1 ? to : v;
+      setShown(t === 1 ? to : Number.isInteger(to) && Number.isInteger(from) ? Math.round(v) : v);
       if (t < 1) raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);

@@ -1,9 +1,10 @@
 import { router } from 'expo-router';
 import { View } from 'react-native';
 
-import { Chain } from '@/components/Chain';
 import { Logo } from '@/components/Logo';
+import { Motion } from '@/components/Motion';
 import { Body, Button, Muted, Screen, Title } from '@/components/ui';
+import { chainBuilds } from '@/lib/scenes';
 
 export default function Welcome() {
   return (
@@ -21,7 +22,7 @@ export default function Welcome() {
         <Body style={{ fontSize: 18, lineHeight: 26 }}>
           Give up sugar, alcohol or anything you choose, with your partner or friends. Answer one question each evening.
         </Body>
-        <Chain links={6} tail="today" />
+        <Motion scene={chainBuilds} style={{ width: 330, height: 60, marginLeft: -4 }} />
       </View>
     </Screen>
   );
