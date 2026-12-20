@@ -17,13 +17,11 @@ import {
 import { addDays, localDate, LocalDate } from './dates';
 import { habitCosts, habitTitle } from './habits';
 
-import { config } from '@/config';
-import type { Challenge } from '@/store/types';
+import { freezeRules, getState, onHoldIds } from '@/store/store';
+import type { Challenge, Settings } from '@/store/types';
 
-/** How many streak freezes someone can hold at once. */
-export function freezeCap(isPro: boolean): number {
-  return isPro ? config.pro.maxFreezes : config.free.maxFreezes;
-}
+/** What Pro gives right now: on, ended on a day, or never had. */
+export type ProState = Pick<Settings, 'isPro' | 'proEndedOn'>;
 
 export function moneyTracked(c: Challenge): boolean {
   return c.moneyOn && !!c.dailyCost && habitCosts(c.habit);
@@ -37,8 +35,12 @@ export interface ChallengeView {
   chain: number;
   longest: number;
   cleanDays: number;
-  /** Money kept is tracked: a habit that costs money, with a daily spend. Show it only to Pro. */
+  /** Money kept is tracked: a habit that costs money, with a daily spend. */
   moneyTracked: boolean;
+  /** Show money kept: tracked, and Pro now or before (then the total stops at the day Pro ended). */
+  showMoney: boolean;
+  /** Pro ended, so money kept stopped counting at that day. */
+  moneyStopped: boolean;
   money: number;
   dayNo: number;
   /** The challenge's full length (the group's, for groups). */
@@ -55,6 +57,8 @@ export interface ChallengeView {
   freezes: { available: number; cap: number; nextIn: number };
   /** 0 to 1 through the challenge (0 when open-ended). */
   progress: number;
+  /** On hold since Pro ended: shown, but no check-ins until renewing or keeping this one. */
+  onHold: boolean;
   group: GroupView | null;
 }
 
@@ -83,7 +87,7 @@ export interface GroupView {
   othersDone: MemberView[];
 }
 
-function viewGroup(c: Challenge, now: Date): GroupView | null {
+function viewGroup(c: Challenge, now: Date, moneyUntil: LocalDate | null): GroupView | null {
   const r = c.remote;
   if (!r) return null;
   const members = r.members.map((m) => ({
@@ -140,13 +144,15 @@ function viewGroup(c: Challenge, now: Date): GroupView | null {
   return {
     chain,
     days: groupDays,
-    money: moneyTracked(c) ? r.groupCheckins.filter((x) => x.status === 'clean').length * (c.dailyCost ?? 0) : 0,
+    money: moneyTracked(c)
+      ? r.groupCheckins.filter((x) => x.status === 'clean' && (moneyUntil == null || x.date < moneyUntil)).length * (c.dailyCost ?? 0)
+      : 0,
     members: views,
     othersDone: views.filter((v) => !v.isMe && v.checkedInToday),
   };
 }
 
-export function viewChallenge(c: Challenge, now: Date, isPro = false): ChallengeView {
+export function viewChallenge(c: Challenge, now: Date, pro: ProState = getState().settings): ChallengeView {
   const today = localDate(now, c.timeZone);
   const days = resolveDays({ ...c, now });
   const answered = new Set(c.checkins.map((x) => x.date));
@@ -157,6 +163,8 @@ export function viewChallenge(c: Challenge, now: Date, isPro = false): Challenge
   const start = c.remote?.challengeStart ?? c.startDate;
   const total = c.remote ? c.remote.lengthDays : c.lengthDays;
   const dayNo = Math.max(1, dayNumber(start, today));
+  const rules = freezeRules(pro as Settings);
+  const moneyUntil = !pro.isPro && pro.proEndedOn ? pro.proEndedOn : null;
   return {
     c,
     title: habitTitle(c.habit, c.customLabel),
@@ -166,20 +174,23 @@ export function viewChallenge(c: Challenge, now: Date, isPro = false): Challenge
     longest: longestChain(days),
     cleanDays: totalCleanDays(days),
     moneyTracked: moneyTracked(c),
-    money: moneyTracked(c) ? moneySaved(days, c.dailyCost) : 0,
+    showMoney: moneyTracked(c) && (pro.isPro || !!pro.proEndedOn),
+    moneyStopped: moneyTracked(c) && moneyUntil != null,
+    money: moneyTracked(c) ? moneySaved(moneyUntil ? days.filter((d) => d.date < moneyUntil) : days, c.dailyCost) : 0,
     dayNo: total ? Math.min(dayNo, total) : dayNo,
     total,
     left: daysLeft(start, total, today),
     toAnswer,
     todayAnswered: answered.has(today),
-    freezable: canFreeze(days, c.freezes, yesterday, freezeCap(isPro)) ? yesterday : null,
+    freezable: canFreeze(days, c.freezes, yesterday, rules.cap, rules.earnedBefore) ? yesterday : null,
     missedYesterday: days.find((d) => d.date === yesterday)?.state === 'missed' ? yesterday : null,
     freezes: {
-      available: freezesAvailable(days, c.freezes, freezeCap(isPro)),
-      cap: freezeCap(isPro),
+      available: freezesAvailable(days, c.freezes, rules.cap, rules.earnedBefore),
+      cap: rules.cap,
       nextIn: cleanDaysToNextFreeze(days),
     },
     progress: total ? Math.min(1, dayNo / total) : 0,
-    group: viewGroup(c, now),
+    onHold: onHoldIds(undefined, now).has(c.id),
+    group: viewGroup(c, now, moneyUntil),
   };
 }

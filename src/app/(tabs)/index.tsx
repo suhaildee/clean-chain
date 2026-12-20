@@ -27,15 +27,15 @@ export default function Home() {
   const now = useNow();
   const challenges = useAppState((s) => s.challenges);
   const name = useAppState((s) => s.displayName);
-  const isPro = useAppState((s) => s.settings.isPro);
-  useAppState((s) => s.settings.currency); // re-render money when the currency changes
+  const settings = useAppState((s) => s.settings);
+  const isPro = settings.isPro;
 
   const views = useMemo(
-    () => challenges.filter((x) => isActive(x, now)).map((x) => viewChallenge(x, now, isPro)),
-    [challenges, now, isPro],
+    () => challenges.filter((x) => isActive(x, now)).map((x) => viewChallenge(x, now, settings)),
+    [challenges, now, settings],
   );
-  // Ask about the challenge that still needs an answer first.
-  const main = views.find((v) => v.toAnswer.length > 0) ?? views[0];
+  // Ask about the challenge that still needs an answer first. One on hold (Pro ended) never leads.
+  const main = views.find((v) => !v.onHold && v.toAnswer.length > 0) ?? views.find((v) => !v.onHold) ?? views[0];
 
   // A group milestone shows to every member on their next visit to Home. The
   // short wait lets a check-in's own screen open first; leaving Home cancels it.
@@ -132,9 +132,9 @@ export default function Home() {
                   <SymbolView name="snowflake" tintColor={c.primary} size={22} />
                 </View>
                 <Body style={{ flex: 1, fontWeight: '600' }}>Missed yesterday? That happens.</Body>
-                {!isPro && <Tag>PRO</Tag>}
+                {!main.freezable && <Tag>PRO</Tag>}
               </Row>
-              {isPro ? (
+              {main.freezable ? (
                 <Muted>
                   You have {main.freezes.available} streak {main.freezes.available === 1 ? 'freeze' : 'freezes'}. Use one to cover yesterday
                   and your chain keeps going.
@@ -144,10 +144,12 @@ export default function Home() {
               )}
               <Button
                 kind="secondary"
-                title={isPro ? 'Use a freeze' : 'See Pro'}
+                title={main.freezable ? 'Use a freeze' : 'See Pro'}
                 icon="snowflake"
                 onPress={() =>
-                  isPro ? applyFreeze(main.c.id, main.freezable!, now) : router.push({ pathname: '/paywall', params: { reason: 'freeze' } })
+                  main.freezable
+                    ? applyFreeze(main.c.id, main.freezable, now)
+                    : router.push({ pathname: '/paywall', params: { reason: 'freeze' } })
                 }
               />
             </Card>
@@ -166,12 +168,23 @@ export default function Home() {
               </Muted>
             </Row>
           )}
+          {!isPro && main.freezes.available > 0 && (
+            <Row style={{ gap: 8, paddingHorizontal: 4 }}>
+              <SymbolView name="snowflake" tintColor={c.muted} size={16} />
+              <Muted style={{ fontSize: 14, flex: 1 }}>
+                {main.freezes.available} streak {main.freezes.available === 1 ? 'freeze' : 'freezes'} left from Pro
+              </Muted>
+            </Row>
+          )}
 
-          {isPro && main.moneyTracked ? (
-            <Card style={{ flexDirection: 'row', alignItems: 'center' }}>
-              <SymbolView name="banknote" tintColor={c.primary} size={24} />
-              <Body style={{ flex: 1 }}>Money kept</Body>
-              <Num style={{ fontSize: 22, color: c.primary }}>{formatMoney(main.money)}</Num>
+          {main.showMoney ? (
+            <Card style={{ gap: 4 }}>
+              <Row>
+                <SymbolView name="banknote" tintColor={c.primary} size={24} />
+                <Body style={{ flex: 1 }}>Money kept</Body>
+                <Num style={{ fontSize: 22, color: c.primary }}>{formatMoney(main.money)}</Num>
+              </Row>
+              {main.moneyStopped && <Muted style={{ fontSize: 13 }}>Your total so far. It counts again when you renew Pro.</Muted>}
             </Card>
           ) : null}
 
@@ -188,8 +201,7 @@ export default function Home() {
                 <View style={{ flex: 1 }}>
                   <Body style={{ fontWeight: '600', fontSize: 15 }}>{v.title}</Body>
                   <Muted style={{ fontSize: 13 }}>
-                    {withWhom(v)} · Day {v.dayNo}
-                    {v.total ? ` of ${v.total}` : ''}
+                    {v.onHold ? 'On hold' : `${withWhom(v)} · Day ${v.dayNo}${v.total ? ` of ${v.total}` : ''}`}
                   </Muted>
                 </View>
                 {v.total ? (

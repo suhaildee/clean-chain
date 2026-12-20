@@ -10,7 +10,8 @@ import { Platform } from 'react-native';
 import Purchases, { type CustomerInfo, type PurchasesPackage, PURCHASES_ERROR_CODE } from 'react-native-purchases';
 
 import { config } from '@/config';
-import { getState, subscribe, updateSettings } from '@/store/store';
+import { deviceTimeZone, localDate } from '@/lib/dates';
+import { getState, setPro, subscribe, updateSettings } from '@/store/store';
 
 const apiKey = Platform.OS === 'ios' ? process.env.EXPO_PUBLIC_REVENUECAT_IOS_KEY : undefined;
 export const purchasesConfigured = !!apiKey;
@@ -32,8 +33,18 @@ let started = false;
 
 function applyCustomerInfo(info: CustomerInfo) {
   const testPro = config.testBuild && !!getState().settings.testPro;
-  const isPro = testPro || info.entitlements.active[config.revenueCat.entitlement] != null;
-  if (getState().settings.isPro !== isPro) updateSettings({ isPro });
+  const active = info.entitlements.active[config.revenueCat.entitlement];
+  const any = active ?? info.entitlements.all[config.revenueCat.entitlement];
+  updateSettings({
+    proExpiresAt: active?.expirationDate ?? null,
+    proWillRenew: active?.willRenew ?? false,
+    // Apple's billing grace period keeps Pro working while it retries the payment.
+    billingIssue: active?.billingIssueDetectedAt != null,
+    manageUrl: info.managementURL ?? undefined,
+  });
+  // The day it ended: its expiry date when RevenueCat has one, else today.
+  const endedOn = any?.expirationDate ? localDate(new Date(any.expirationDate), deviceTimeZone()) : undefined;
+  setPro(testPro || active != null, endedOn);
 }
 
 /** Call once at launch. Follows sign-in and sign-out from the store. */
@@ -70,7 +81,9 @@ export async function loadPlans(): Promise<Plan[]> {
   if (!apiKey) return [];
   const offerings = await Purchases.getOfferings();
   // Invited friends get the `referred` offering: a 14-day trial instead of 7.
-  const current = (getState().settings.referred && offerings.all.referred) || offerings.current;
+  // After Pro ends, a `winback` offering (if set up in RevenueCat) is the welcome-back offer.
+  const s = getState().settings;
+  const current = (s.referred && offerings.all.referred) || (!s.isPro && s.proEndedOn && offerings.all.winback) || offerings.current;
   if (!current) return [];
   const plans = current.availablePackages.flatMap((pkg): Plan[] => {
     const id = PACKAGE_TYPES[pkg.packageType];

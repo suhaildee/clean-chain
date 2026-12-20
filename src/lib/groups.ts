@@ -20,12 +20,15 @@ import {
   addBlocked,
   addNudged,
   addSentCheers,
+  isActive,
+  onHoldIds,
   setUserId,
   updateSettings,
 } from '@/store/store';
 import type { Challenge, CheerKind, Member } from '@/store/types';
 
 import { addDays, deviceTimeZone, diffDays, localDate, LocalDate } from './dates';
+import { holdsAsPauses, type Hold } from './chain';
 import type { HabitId } from './habits';
 import { supabase, supabaseConfigured } from './supabase';
 
@@ -168,6 +171,43 @@ export async function updateProfile(patch: {
 // Reading groups
 // ---------------------------------------------------------------------------
 
+function parseHolds(raw: unknown): Hold[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.flatMap((h) =>
+    h && typeof h === 'object' && typeof (h as Hold).from === 'string'
+      ? [{ from: (h as Hold).from, to: typeof (h as Hold).to === 'string' ? (h as Hold).to : null }]
+      : [],
+  );
+}
+
+/**
+ * Keep the server's holds in step with which groups are on hold on this phone
+ * (brief, section 6): put a group on hold when Pro ends, take it off when Pro
+ * comes back or you pick it instead. Friends then see you left out of the group
+ * chain rather than missing.
+ */
+let holdSyncing = false;
+export async function syncHolds(): Promise<void> {
+  const me = getState().userId;
+  if (!me || holdSyncing) return;
+  const held = onHoldIds();
+  const changes = getState()
+    .challenges.filter((c) => c.remote && isActive(c))
+    .flatMap((c) => {
+      const open = !!c.remote!.members.find((m) => m.isMe)?.holds?.some((h) => h.to == null);
+      const want = held.has(c.id);
+      return open === want ? [] : [{ id: c.id, on: want }];
+    });
+  if (changes.length === 0) return;
+  holdSyncing = true;
+  try {
+    for (const ch of changes) fail((await supabase.rpc('set_on_hold', { p_challenge: ch.id, p_on: ch.on })).error);
+    await syncGroups();
+  } finally {
+    holdSyncing = false;
+  }
+}
+
 export async function syncGroups(): Promise<void> {
   const me = getState().userId;
   if (!me) return;
@@ -186,7 +226,7 @@ export async function syncGroups(): Promise<void> {
 
   const [challenges, members, freezes, myCheckins] = await Promise.all([
     supabase.from('challenges').select('*').in('id', ids),
-    supabase.from('challenge_members').select('challenge_id, user_id, joined_on, left_on').in('challenge_id', ids),
+    supabase.from('challenge_members').select('challenge_id, user_id, joined_on, left_on, holds').in('challenge_id', ids),
     supabase.from('freezes').select('challenge_id, user_id, date').in('challenge_id', ids),
     supabase.from('checkins').select('challenge_id, date, status').eq('user_id', me).in('challenge_id', ids),
   ]);
@@ -250,6 +290,7 @@ export async function syncGroups(): Promise<void> {
         timeZone: p?.timezone ?? 'UTC',
         isMe: m.user_id === me,
         allowNameOnCards: p?.allow_name_on_friend_cards ?? false,
+        holds: parseHolds(m.holds),
       };
     });
     const myJoin = memberRows.find((m) => m.user_id === me)?.joined_on ?? row.start_date;
@@ -278,6 +319,8 @@ export async function syncGroups(): Promise<void> {
         .filter((c) => c.challenge_id === row.id)
         .map((c) => ({ date: c.date, status: c.status as 'clean' | 'slipped' })),
       freezes: (freezes.data ?? []).filter((f) => f.challenge_id === row.id && f.user_id === me).map((f) => f.date),
+      // Days the group was on hold for me count like a pause: no answers, and the chain doesn't break.
+      pauses: holdsAsPauses(memberList.find((m) => m.isMe)?.holds),
       createdAt: row.created_at,
       endedAt: null,
       remote: {

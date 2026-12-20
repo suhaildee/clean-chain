@@ -6,7 +6,7 @@ import { Pressable, Text, View } from 'react-native';
 import type { ChallengeView } from '@/lib/challengeView';
 import { answerableDates } from '@/lib/chain';
 import { LocalDate, longLabel } from '@/lib/dates';
-import { checkIn, currentPause } from '@/store/store';
+import { checkIn, currentPause, keepChallenge } from '@/store/store';
 import { useColors } from '@/theme';
 
 import { Button, Card, Muted, Row, Tag, Title } from './ui';
@@ -35,6 +35,8 @@ export function CheckinCard({ v, now }: { v: ChallengeView; now: Date }) {
       router.push({ pathname: '/checkin-done', params: { id: v.c.id } });
     }
   };
+
+  if (v.onHold) return <OnHoldCard v={v} />;
 
   if (!date && pause && pause.from <= v.today) {
     return (
@@ -100,6 +102,33 @@ export function CheckinCard({ v, now }: { v: ChallengeView; now: Date }) {
         <Button title="I slipped" kind="secondary" onPress={() => answer('slipped')} style={{ flex: 1, paddingHorizontal: 8 }} />
       </View>
       {editing && <Button kind="ghost" title="Keep my answer" onPress={() => setEditing(null)} />}
+    </Card>
+  );
+}
+
+/**
+ * Pro ended and this is an extra challenge (brief, section 6): the chain and
+ * history stay, no check-ins until renewing or picking this one instead.
+ */
+export function OnHoldCard({ v }: { v: ChallengeView }) {
+  const c = useColors();
+  const kind = v.c.remote ? 'group' : 'solo challenge';
+  return (
+    <Card>
+      <Row style={{ justifyContent: 'space-between' }}>
+        <Tag>{v.title.toUpperCase()}</Tag>
+        <Muted style={{ fontSize: 14 }}>On hold</Muted>
+      </Row>
+      <Row>
+        <SymbolView name="pause.circle.fill" tintColor={c.primary} size={28} />
+        <Title style={{ fontSize: 24, lineHeight: 30, flex: 1 }}>Your chain is safe here.</Title>
+      </Row>
+      <Muted>
+        Without Pro you check in to one {kind} at a time. This one is on hold
+        {v.c.remote ? ', and your friends’ chain keeps going without you' : ''}. Nothing is lost.
+      </Muted>
+      <Button title="Renew Pro" icon="sparkles" onPress={() => router.push({ pathname: '/paywall', params: { reason: 'renew' } })} />
+      <Button kind="secondary" title={`Check in to this ${kind} instead`} onPress={() => keepChallenge(v.c)} />
     </Card>
   );
 }

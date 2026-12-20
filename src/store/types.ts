@@ -1,4 +1,4 @@
-import type { Checkin, Pause } from '@/lib/chain';
+import type { Checkin, Hold, Pause } from '@/lib/chain';
 import type { LocalDate } from '@/lib/dates';
 import type { HabitId, SpendPeriod } from '@/lib/habits';
 
@@ -18,6 +18,8 @@ export interface Member {
   isMe: boolean;
   /** The friend lets their name appear on other members' share cards. */
   allowNameOnCards: boolean;
+  /** Days the group was on hold for this member, after their Pro ended. */
+  holds?: Hold[];
 }
 
 export type CheerKind = 'proud' | 'keep_going' | 'inspiring';
@@ -119,8 +121,23 @@ export interface Settings {
   referred?: boolean;
   /** Your progress toward free months for inviting friends. */
   referrals?: { joined: number; towardNext: number; monthsThisYear: number };
-  /** Set once RevenueCat is wired up (week 3). A dev toggle in Settings for now. */
+  /** Has Pro now (RevenueCat, or the Test Pro switch). */
   isPro: boolean;
+  /**
+   * The day Pro ended, while it stays ended (brief, section 6). Freezes earned
+   * before it stay usable, and money kept stops counting at it.
+   */
+  proEndedOn?: LocalDate;
+  /** Without Pro, the one solo challenge and one group you keep checking in to. */
+  keptSoloId?: string;
+  keptGroupId?: string;
+  /** The App Store couldn't take the last payment; Pro keeps working while Apple retries. */
+  billingIssue?: boolean;
+  /** Where to manage the subscription (from RevenueCat). */
+  manageUrl?: string;
+  /** When Pro runs out (ISO), and whether it renews; for the heads-up 3 days before. */
+  proExpiresAt?: string | null;
+  proWillRenew?: boolean;
   /** ISO currency code for money kept; unset = Automatic, from the phone's region. */
   currency?: string;
   /** Test builds only: Pro switched on by hand in Settings. */

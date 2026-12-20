@@ -16,6 +16,7 @@ import {
   newMilestones,
   cleanDaysToNextFreeze,
   freezesAvailable,
+  holdsAsPauses,
   resolveDays,
   resolveGroupDays,
   totalCleanDays,
@@ -340,5 +341,51 @@ describe('pause (Pro)', () => {
   test('a paused day cannot be checked in', () => {
     const now = new Date('2026-12-05T09:00:00Z');
     expect(answerableDates({ ...base, now, pauses: [{ from: '2026-12-04', to: '2026-12-05' }] })).toEqual([]);
+  });
+});
+
+describe('when Pro ends', () => {
+  const start = '2026-12-01';
+  const now = new Date('2026-12-20T20:00:00Z');
+
+  test('freezes earned before Pro ended stay; later clean days earn none', () => {
+    const days = resolveDays({ startDate: start, lengthDays: null, timeZone: LDN, now, checkins: cleanRange(start, '2026-12-19') });
+    // 19 clean days: 2 freezes with Pro.
+    expect(freezesAvailable(days, [], 3)).toBe(2);
+    // Pro ended on the 8th: only the 7 clean days before it count.
+    expect(freezesAvailable(days, [], 3, '2026-12-08')).toBe(1);
+    expect(freezesAvailable(days, ['2026-12-10'], 3, '2026-12-08')).toBe(0);
+    // Never had Pro.
+    expect(freezesAvailable(days, [], 0, null)).toBe(0);
+  });
+
+  test('a member on hold is left out of the group chain, not counted as missing', () => {
+    const members = [
+      { joinedOn: start, timeZone: LDN, checkins: cleanRange(start, '2026-12-20') },
+      { joinedOn: start, timeZone: LDN, checkins: cleanRange(start, '2026-12-09'), holds: [{ from: '2026-12-10', to: null }] },
+    ];
+    expect(groupChain({ startDate: start, lengthDays: null, members, now })).toBe(20);
+  });
+
+  test('back from hold: the hold days neither count nor break the chain', () => {
+    const members = [
+      { joinedOn: start, timeZone: LDN, checkins: cleanRange(start, '2026-12-20') },
+      {
+        joinedOn: start,
+        timeZone: LDN,
+        checkins: [...cleanRange(start, '2026-12-09'), ...cleanRange('2026-12-15', '2026-12-20')],
+        holds: [{ from: '2026-12-10', to: '2026-12-14' }],
+      },
+    ];
+    expect(groupChain({ startDate: start, lengthDays: null, members, now })).toBe(20);
+    const mine = resolveDays({
+      startDate: start,
+      lengthDays: null,
+      timeZone: LDN,
+      now,
+      checkins: members[1].checkins,
+      pauses: holdsAsPauses(members[1].holds),
+    });
+    expect(currentChain(mine)).toBe(15);
   });
 });
