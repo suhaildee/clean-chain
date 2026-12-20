@@ -14,9 +14,18 @@ export type Database = {
   public: {
     Tables: {
       challenge_members: {
-        Row: { challenge_id: string; joined_at: string; joined_on: string; left_on: string | null; reminder_time: string; user_id: string };
+        Row: {
+          challenge_id: string;
+          holds: Json;
+          joined_at: string;
+          joined_on: string;
+          left_on: string | null;
+          reminder_time: string;
+          user_id: string;
+        };
         Insert: {
           challenge_id: string;
+          holds?: Json;
           joined_at?: string;
           joined_on: string;
           left_on?: string | null;
@@ -25,6 +34,7 @@ export type Database = {
         };
         Update: {
           challenge_id?: string;
+          holds?: Json;
           joined_at?: string;
           joined_on?: string;
           left_on?: string | null;
@@ -200,6 +210,7 @@ export type Database = {
           start_date: string;
         }[];
       };
+      set_on_hold: { Args: { p_challenge: string; p_on: boolean }; Returns: undefined };
       use_freeze: { Args: { p_challenge: string; p_date: string }; Returns: undefined };
     };
     Enums: { [_ in never]: never };

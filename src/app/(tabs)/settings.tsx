@@ -3,16 +3,16 @@ import { datePickerStyle, tint } from '@expo/ui/swift-ui/modifiers';
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { SymbolView, type SFSymbol } from 'expo-symbols';
-import type { ReactNode } from 'react';
-import { Alert, Pressable, Switch, Text, TextInput, View } from 'react-native';
+import { useState, type ReactNode } from 'react';
+import { ActivityIndicator, Alert, Pressable, Switch, Text, TextInput, View } from 'react-native';
 
 import { Card, Muted, Screen, Title } from '@/components/ui';
 import { config } from '@/config';
 import { FRIENDS_PER_MONTH, MONTHS_PER_YEAR } from '@/lib/referrals';
 import { exportMyData } from '@/lib/exportData';
-import { deleteAccount, updateProfile } from '@/lib/groups';
+import { deleteAccount, signInAsTester, signOut, updateProfile } from '@/lib/groups';
 import { purchasesConfigured, refreshPro, restore } from '@/lib/purchases';
-import { setDisplayName, updateSettings, useAppState } from '@/store/store';
+import { setDisplayName, setPro, updateSettings, useAppState } from '@/store/store';
 import { regionCurrency } from '@/lib/money';
 import { EVENING } from '@/lib/reminders';
 import { useColors } from '@/theme';
@@ -168,7 +168,28 @@ export default function Settings() {
       </Section>
 
       <Section title="Clean Chain Pro">
-        <Item icon="sparkles" label={settings.isPro ? 'You have Pro' : 'See Pro'} onPress={() => router.push('/paywall')} />
+        {settings.billingIssue && (
+          <Item
+            icon="creditcard"
+            tone="amber"
+            label="Update your payment"
+            onPress={() => WebBrowser.openBrowserAsync(settings.manageUrl ?? 'https://apps.apple.com/account/subscriptions')}
+          />
+        )}
+        <Item
+          icon="sparkles"
+          label={settings.isPro ? 'You have Pro' : settings.proEndedOn ? 'Renew Pro' : 'See Pro'}
+          onPress={() => router.push({ pathname: '/paywall', params: settings.proEndedOn && !settings.isPro ? { reason: 'renew' } : {} })}
+        />
+        {settings.billingIssue ? (
+          <Muted style={{ fontSize: 13, paddingHorizontal: 4 }}>
+            The App Store couldn’t take your last payment. Pro keeps working while Apple tries again.
+          </Muted>
+        ) : !settings.isPro && settings.proEndedOn ? (
+          <Muted style={{ fontSize: 13, paddingHorizontal: 4 }}>
+            Your chains and history are all here. Extra challenges are on hold, and money kept is paused at your total so far.
+          </Muted>
+        ) : null}
         <Item
           icon="arrow.clockwise"
           label="Restore purchases"
@@ -216,16 +237,59 @@ export default function Settings() {
             <Switch
               value={!!settings.testPro}
               onValueChange={(v) => {
-                updateSettings({ testPro: v, isPro: v });
+                updateSettings({ testPro: v });
+                setPro(v);
                 if (!v) refreshPro().catch(() => {});
               }}
               trackColor={{ true: c.primary }}
             />
           </Item>
-          <Muted style={{ fontSize: 13, paddingHorizontal: 4 }}>Turns on every Pro feature on this phone. Only shown in test builds.</Muted>
+          <Muted style={{ fontSize: 13, paddingHorizontal: 4 }}>
+            Turns on every Pro feature on this phone. Turning it off acts like Pro ending. Only shown in test builds.
+          </Muted>
+          <TestAccounts />
         </Section>
       )}
     </Screen>
+  );
+}
+
+/** Test builds: sign in as a shared test account to try groups without Apple or Google sign-in. */
+function TestAccounts() {
+  const c = useColors();
+  const testUser = useAppState((s) => s.settings.testUser);
+  const userId = useAppState((s) => s.userId);
+  const [busy, setBusy] = useState<number | null>(null);
+
+  const pick = async (n: number) => {
+    setBusy(n);
+    try {
+      if (testUser === n) await signOut();
+      else await signInAsTester(n);
+    } catch (e) {
+      Alert.alert('Couldn’t switch account', (e as Error).message);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  return (
+    <>
+      {[1, 2, 3].map((n) => (
+        <Item key={n} icon="person.crop.circle" label={`Signed in as Tester ${n}`}>
+          {busy === n ? (
+            <ActivityIndicator />
+          ) : (
+            <Switch value={testUser === n} onValueChange={() => pick(n)} disabled={busy !== null} trackColor={{ true: c.primary }} />
+          )}
+        </Item>
+      ))}
+      <Muted style={{ fontSize: 13, paddingHorizontal: 4 }}>
+        {userId && !testUser
+          ? 'You’re signed in with your own account. Turning on a tester signs you out of it.'
+          : 'Signs this phone in as a shared test account, so you can create and join groups. Use a different tester on each phone, or switch here to check in as each member.'}
+      </Muted>
+    </>
   );
 }
 

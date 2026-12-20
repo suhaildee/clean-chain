@@ -8,7 +8,7 @@ import { Platform } from 'react-native';
 import { endDate, isPaused } from '@/lib/chain';
 import { viewChallenge } from '@/lib/challengeView';
 import { addDays, deviceTimeZone, localDate } from '@/lib/dates';
-import { activeChallenges, getState } from '@/store/store';
+import { activeChallenges, getState, onHoldIds } from '@/store/store';
 
 /** Reminders are scheduled a week ahead and refreshed whenever the app opens. */
 const DAYS_AHEAD = 7;
@@ -63,7 +63,10 @@ export async function rescheduleReminders(): Promise<void> {
   const now = new Date();
   const tz = deviceTimeZone();
   const today = localDate(now, tz);
-  const active = activeChallenges(state, now);
+  // A challenge on hold (Pro ended) can't be checked in, so it gets no reminders.
+  const held = onHoldIds(state, now);
+  const active = activeChallenges(state, now).filter((c) => !held.has(c.id));
+  await scheduleProNotes(now);
   for (let offset = 0; offset < DAYS_AHEAD; offset++) {
     const date = addDays(today, offset);
     const byTime = new Map<string, { t: { hour: number; minute: number }; messages: (string | null)[] }>();
@@ -115,6 +118,47 @@ export async function rescheduleReminders(): Promise<void> {
       const custom = messages.length === 1 ? messages[0] : null;
       await Notifications.scheduleNotificationAsync({
         content: { title: 'Clean today?', body: custom ?? "One tap adds today's link." },
+        trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: when, channelId: 'checkin' },
+      });
+    }
+  }
+}
+
+/** Days before Pro runs out (without renewing) for the one gentle heads-up. */
+const HEADS_UP_DAYS = 3;
+/** Days after Pro ended for the one "welcome back" note. */
+const WELCOME_BACK_DAYS = 14;
+
+/**
+ * When Pro ends (brief, section 6): one note 3 days before, if it won't renew,
+ * and one friendly "welcome back" two weeks after. Nothing more.
+ */
+async function scheduleProNotes(now: Date) {
+  const s = getState().settings;
+  if (s.testPro) return;
+  if (s.isPro && s.proExpiresAt && s.proWillRenew === false) {
+    const when = new Date(new Date(s.proExpiresAt).getTime() - HEADS_UP_DAYS * 86400000);
+    when.setHours(10, 0, 0, 0);
+    if (when > now) {
+      await Notifications.scheduleNotificationAsync({
+        content: {
+          title: 'Pro ends in 3 days',
+          body: 'Your chains, history and money kept all stay. Extra groups go on hold until you renew.',
+        },
+        trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: when, channelId: 'checkin' },
+      });
+    }
+  }
+  if (!s.isPro && s.proEndedOn) {
+    const [y, m, d] = addDays(s.proEndedOn, WELCOME_BACK_DAYS).split('-').map(Number);
+    const when = new Date(y, m - 1, d, 18, 0, 0, 0);
+    if (when > now) {
+      await Notifications.scheduleNotificationAsync({
+        content: {
+          title: 'Your chains are still here',
+          body: 'Pick up Pro again any time. There’s a welcome-back offer waiting.',
+          data: { url: '/paywall?reason=welcome' },
+        },
         trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: when, channelId: 'checkin' },
       });
     }

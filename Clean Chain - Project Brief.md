@@ -279,6 +279,16 @@ Prices are set below the competition on purpose. For reference: I Am Sober Plus 
 - When a free user tries to add a 4th member to a group
 - When a free user taps a Pro feature
 
+**When Pro ends (Dee, Dec 20 2026).** Calm, and nothing is taken away:
+- **Nobody loses a chain.** Every streak, check-in and bit of history stays.
+- **Extra challenges go on hold.** You keep checking in to one solo challenge and one group. Any others show "On hold": no check-ins and no reminders, and the days neither count nor break your chain. You can switch which one you keep ("Check in to this one instead"), and renewing takes them all off hold. Friends' group chains keep running: a member on hold is left out of the group chain for those days, like a member who left (server: `challenge_members.holds`, `set_on_hold`).
+- **Groups over 3 people stay as they are.** Nobody is removed, but nobody new can join until the owner has Pro again (server `join_challenge`, once `enforce_pro_limits` is on).
+- **Streak freezes earned with Pro stay usable.** Only clean days before Pro ended earn them, so no new ones (server `use_freeze` checks the same). A running pause ends that day, and the challenge picks up where it stopped.
+- **Money kept stops counting but still shows.** The total stays at the day Pro ended ("Your total so far"), and counts again on renewing.
+- **One heads-up, one welcome back.** A note 3 days before Pro ends if it won't renew, and one "welcome back" note 14 days after it ended. The paywall then says "Welcome back" and uses a RevenueCat offering named `winback`, if one is set up. No other nagging.
+- **Grace period.** Turn on Billing Grace Period (7 days) in App Store Connect, so Pro keeps working while Apple retries a failed payment. Settings shows "Update your payment" during it.
+- **Test builds:** turning off the Test Pro switch acts like Pro ending.
+
 **Apple requirements:**
 - Restore purchases in both settings and on the paywall
 - The subscription terms shown on the paywall

@@ -5,7 +5,7 @@ import { useEffect } from 'react';
 import { AppState, useColorScheme } from 'react-native';
 
 import { deviceTimeZone } from '@/lib/dates';
-import { restoreSession, syncGroups, updateProfile } from '@/lib/groups';
+import { restoreSession, syncGroups, syncHolds, updateProfile } from '@/lib/groups';
 import { syncReferrals } from '@/lib/referrals';
 import { startPurchases } from '@/lib/purchases';
 import { registerForPush } from '@/lib/push';
@@ -30,11 +30,14 @@ export default function RootLayout() {
   useEffect(() => {
     SplashScreen.hideAsync();
     rescheduleReminders().catch(() => {});
-    // Keep reminders in step with challenges and settings.
+    // Keep reminders, and groups on hold after Pro ends, in step with challenges and settings.
     let t: ReturnType<typeof setTimeout> | undefined;
     const unsub = subscribe(() => {
       clearTimeout(t);
-      t = setTimeout(() => rescheduleReminders().catch(() => {}), 500);
+      t = setTimeout(() => {
+        rescheduleReminders().catch(() => {});
+        syncHolds().catch(() => {});
+      }, 500);
     });
     // Accounts and group challenges: restore on launch, refresh when the app comes back.
     restoreSession()
@@ -60,6 +63,8 @@ export default function RootLayout() {
         syncGroups()
           .catch(() => {})
           .finally(() => router.push({ pathname: '/challenge/[id]', params: { id: url.split('/')[2] } }));
+      } else if (url === '/paywall?reason=welcome') {
+        router.push({ pathname: '/paywall', params: { reason: 'welcome' } });
       }
     });
     return () => {

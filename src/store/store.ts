@@ -77,6 +77,57 @@ export function activeChallenges(s: AppState, now = new Date()): Challenge[] {
   return s.challenges.filter((c) => isActive(c, now));
 }
 
+/**
+ * Without Pro you check in to one solo challenge and one group (brief, section 6).
+ * After Pro ends, any others are on hold: still shown, but no check-ins until
+ * you renew or pick that one instead. Never-Pro users can't have more, so this
+ * only ever holds anything after Pro ends.
+ */
+export function onHoldIds(s: AppState = state, now = new Date()): Set<string> {
+  if (s.settings.isPro) return new Set();
+  const active = activeChallenges(s, now).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  const held = new Set<string>();
+  for (const [list, kept] of [
+    [active.filter((c) => !c.remote), s.settings.keptSoloId],
+    [active.filter((c) => !!c.remote), s.settings.keptGroupId],
+  ] as const) {
+    const keep = list.find((c) => c.id === kept) ?? list[0];
+    for (const c of list) if (c !== keep) held.add(c.id);
+  }
+  return held;
+}
+
+/** Check in to this one instead of the other solo challenge (or group) you kept. */
+export function keepChallenge(c: Challenge) {
+  updateSettings(c.remote ? { keptGroupId: c.id } : { keptSoloId: c.id });
+}
+
+/**
+ * How many freezes you can hold, and which clean days earn them. With Pro, all
+ * of them. After Pro ends, the ones earned before it ended stay usable (brief,
+ * section 6). Never Pro: none.
+ */
+export function freezeRules(s: Settings): { cap: number; earnedBefore?: LocalDate | null } {
+  if (s.isPro) return { cap: config.pro.maxFreezes };
+  if (s.proEndedOn) return { cap: config.pro.maxFreezes, earnedBefore: s.proEndedOn };
+  return { cap: config.free.maxFreezes, earnedBefore: null };
+}
+
+/** Pro on or off. Ending it ends any pause early and keeps the day it ended. */
+export function setPro(isPro: boolean, endedOn?: LocalDate) {
+  const was = state.settings.isPro;
+  if (isPro === was) return;
+  if (isPro) {
+    updateSettings({ isPro: true, proEndedOn: undefined, keptSoloId: undefined, keptGroupId: undefined });
+    return;
+  }
+  const today = localDate(new Date(), deviceTimeZone());
+  const ended = endedOn && endedOn < today ? endedOn : today;
+  updateSettings({ isPro: false, proEndedOn: ended });
+  // A paused challenge picks up again today, where it stopped.
+  for (const c of state.challenges) if (!c.remote && currentPause(c)) endPause(c.id);
+}
+
 export function daysFor(c: Challenge, now = new Date()) {
   return resolveDays({ ...c, now });
 }
@@ -134,6 +185,7 @@ export function checkIn(challengeId: string, date: LocalDate, status: CheckinSta
   const c = state.challenges.find((x) => x.id === challengeId);
   if (!c) throw new Error('Challenge not found');
   if (!answerableDates({ ...c, now }).includes(date)) throw new Error('That day can no longer be checked in');
+  if (onHoldIds(state, now).has(c.id)) throw new Error('This challenge is on hold');
 
   const before = daysFor(c, now);
   const updated: Challenge = {
@@ -245,8 +297,8 @@ export function followDeviceTimeZone(): boolean {
 export function applyFreeze(challengeId: string, date: LocalDate, now = new Date()): boolean {
   const c = state.challenges.find((x) => x.id === challengeId);
   if (!c) return false;
-  const cap = state.settings.isPro ? config.pro.maxFreezes : config.free.maxFreezes;
-  if (!canFreeze(daysFor(c, now), c.freezes, date, cap)) return false;
+  const { cap, earnedBefore } = freezeRules(state.settings);
+  if (!canFreeze(daysFor(c, now), c.freezes, date, cap, earnedBefore)) return false;
   set({
     ...state,
     challenges: state.challenges.map((x) => (x.id === c.id ? { ...x, freezes: [...x.freezes, date] } : x)),

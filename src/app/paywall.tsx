@@ -26,6 +26,8 @@ const HEADLINES: Record<string, string> = {
   reminder: 'Remind yourself your way',
   money: 'See the money you keep',
   pause: 'Take a break without losing your chain',
+  renew: 'Pick up where you left off',
+  welcome: 'Welcome back',
 };
 
 const FEATURES: { icon: SFSymbol; text: string }[] = [

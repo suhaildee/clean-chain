@@ -28,7 +28,6 @@ export default function GroupMilestone() {
   const c = useColors();
   const { id, kind, value } = useLocalSearchParams<{ id: string; kind: 'group_chain' | 'group_complete'; value: string }>();
   const challenge = useAppState((s) => s.challenges.find((x) => x.id === id));
-  const isPro = useAppState((s) => s.settings.isPro);
   if (!challenge?.remote) return null;
   const r = challenge.remote;
   const n = Number(value);
@@ -36,7 +35,7 @@ export default function GroupMilestone() {
   const current = r.members.filter((m) => m.leftOn == null);
   const others = current.filter((m) => !m.isMe);
   const v = viewChallenge(challenge, new Date());
-  const groupKept = isPro && v.moneyTracked && v.group ? v.group.money : null;
+  const groupKept = v.showMoney && v.group ? v.group.money : null;
   const milestoneId = r.groupMilestoneIds?.[`${kind}:${value}`] ?? null;
   const today = localDate(new Date(), challenge.timeZone);
   const sent =

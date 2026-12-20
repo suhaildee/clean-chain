@@ -27,6 +27,21 @@ export interface Pause {
 
 export const MAX_PAUSE_DAYS = 7;
 
+/**
+ * A group on hold (brief, section 6, when Pro ends): the member can't check in,
+ * and the days neither count nor break their chain or the group's. `to` is null
+ * while the hold is still on.
+ */
+export interface Hold {
+  from: LocalDate;
+  to: LocalDate | null;
+}
+
+/** Holds as pauses, an open hold running on forever. */
+export function holdsAsPauses(holds: Hold[] | undefined): Pause[] {
+  return (holds ?? []).map((h) => ({ from: h.from, to: h.to ?? '9999-12-31' }));
+}
+
 export function isPaused(date: LocalDate, pauses: Pause[] | undefined): boolean {
   return !!pauses?.some((p) => date >= p.from && date <= p.to);
 }
@@ -155,8 +170,9 @@ export function moneySaved(days: Day[], dailyCost: number | null | undefined): n
  * Streak freezes ready to spend: one per 7 clean days, minus those used, never
  * more than `cap` at a time.
  */
-export function freezesAvailable(days: Day[], freezes: LocalDate[], cap: number): number {
-  const earned = Math.floor(totalCleanDays(days) / CLEAN_DAYS_PER_FREEZE);
+export function freezesAvailable(days: Day[], freezes: LocalDate[], cap: number, earnedBefore?: LocalDate | null): number {
+  const counted = earnedBefore === undefined ? days : days.filter((d) => earnedBefore != null && d.date < earnedBefore);
+  const earned = Math.floor(totalCleanDays(counted) / CLEAN_DAYS_PER_FREEZE);
   return Math.max(0, Math.min(cap, earned - freezes.length));
 }
 
@@ -166,10 +182,10 @@ export function cleanDaysToNextFreeze(days: Day[]): number {
 }
 
 /** Whether a freeze can protect `date`: the day must be missed and a freeze ready. */
-export function canFreeze(days: Day[], freezes: LocalDate[], date: LocalDate, cap: number): boolean {
+export function canFreeze(days: Day[], freezes: LocalDate[], date: LocalDate, cap: number, earnedBefore?: LocalDate | null): boolean {
   const day = days.find((d) => d.date === date);
   if (!day || day.state !== 'missed') return false;
-  return freezesAvailable(days, freezes, cap) > 0;
+  return freezesAvailable(days, freezes, cap, earnedBefore) > 0;
 }
 
 export interface GroupMember {
@@ -179,6 +195,8 @@ export interface GroupMember {
   timeZone: string;
   checkins: Checkin[];
   freezes?: LocalDate[];
+  /** Days this member's group was on hold for them (Pro ended). */
+  holds?: Hold[];
 }
 
 export interface GroupInput {
@@ -194,6 +212,7 @@ export interface GroupInput {
  * answer; broken ('missed') when anyone slipped or missed.
  *
  * Brief, section 5b: a member who left counts only before the day they left,
+ * a member whose group is on hold (their Pro ended) is left out of those days,
  * and a member who misses 2 days in a row is "paused": the first missed day
  * breaks the chain, later missed days don't count until they check in again.
  */
@@ -206,6 +225,7 @@ export function resolveGroupDays(input: GroupInput): Day[] {
       lengthDays: input.lengthDays == null ? null : input.lengthDays - diffDays(input.startDate, start),
       checkins: m.checkins,
       freezes: m.freezes,
+      pauses: holdsAsPauses(m.holds),
       timeZone: m.timeZone,
       now: input.now,
     });
@@ -221,6 +241,7 @@ export function resolveGroupDays(input: GroupInput): Day[] {
   return dateRange(input.startDate, last).map((date) => {
     const states = perMember
       .filter((m) => m.start <= date && (m.leftOn == null || date < m.leftOn))
+      .filter((m) => m.map.get(date) !== 'paused') // on hold: left out, like a member who left
       .filter((m) => !(m.map.get(date) === 'missed' && m.map.get(addDays(date, -1)) === 'missed'))
       .map((m) => m.map.get(date) ?? 'pending'); // behind in time: still pending
     let state: DayState;

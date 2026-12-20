@@ -28,6 +28,8 @@ jobs:
       EXPO_PUBLIC_REVENUECAT_IOS_KEY: ''
       # Shows the "Test Pro" switch in Settings. App Store builds never set this.
       EXPO_PUBLIC_TEST_BUILD: '1'
+      # Shared test accounts tester1-3@test.cleanchain.invalid (test phase only; delete before launch).
+      EXPO_PUBLIC_TEST_PASSWORD: ${{ secrets.TEST_ACCOUNT_PASSWORD }}
     steps:
       - uses: actions/checkout@v4
 

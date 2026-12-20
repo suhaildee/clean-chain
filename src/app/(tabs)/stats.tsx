@@ -86,7 +86,7 @@ export default function Stats() {
         </ScrollView>
       )}
       {picked && <Heatmap key={picked.c.id} v={picked} />}
-      {picked && isPro && picked.moneyTracked && <MoneyChart key={`m-${picked.c.id}`} v={picked} />}
+      {picked && picked.showMoney && <MoneyChart key={`m-${picked.c.id}`} v={picked} />}
       {picked && <HealthMilestones v={picked} />}
       <View style={{ gap: 12, opacity: isPro ? 1 : 0.35 }} accessibilityElementsHidden={!isPro}>
         <Row style={{ gap: 12 }}>

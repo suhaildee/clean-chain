@@ -34,8 +34,8 @@ export default function Finished() {
   const isGroup = !!challenge.remote;
   const isOwner = isGroup && challenge.remote!.ownerId === userId;
   const length = isGroup ? challenge.remote!.lengthDays : challenge.lengthDays;
-  const kept = isPro && v.moneyTracked ? v.money : null;
-  const groupKept = isPro && v.moneyTracked && v.group && v.group.members.length > 1 ? v.group.money : null;
+  const kept = v.showMoney ? v.money : null;
+  const groupKept = v.showMoney && v.group && v.group.members.length > 1 ? v.group.money : null;
 
   const close = () => (router.canGoBack() ? router.back() : router.replace('/(tabs)'));
 

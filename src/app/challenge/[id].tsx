@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { ActionSheetIOS, Alert, Pressable, Share, Switch, Text, TextInput, View } from 'react-native';
 
 import { Chain } from '@/components/Chain';
+import { OnHoldCard } from '@/components/CheckinCard';
 import { AmountField, parseAmount, PeriodPicker } from '@/components/SpendInput';
 import { Body, Button, Card, Muted, Num, ProgressBar, Row, Screen, Tag } from '@/components/ui';
 import { endDate, MAX_PAUSE_DAYS } from '@/lib/chain';
@@ -36,9 +37,10 @@ export default function ChallengeDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const challenge = useAppState((s) => s.challenges.find((x) => x.id === id));
   const userId = useAppState((s) => s.userId);
-  const isPro = useAppState((s) => s.settings.isPro);
+  const settings = useAppState((s) => s.settings);
+  const isPro = settings.isPro;
   if (!challenge) return null;
-  const v = viewChallenge(challenge, now);
+  const v = viewChallenge(challenge, now, settings);
   const end = endDate(challenge.startDate, challenge.lengthDays);
   const reminder = new Date();
   reminder.setHours(challenge.reminder.hour, challenge.reminder.minute, 0, 0);
@@ -166,6 +168,7 @@ export default function ChallengeDetail() {
   return (
     <Screen nativeHeader>
       <Stack.Screen options={{ title: v.title, headerLargeTitle: true }} />
+      {v.onHold && <OnHoldCard v={v} />}
 
       {v.group ? (
         <Card style={{ backgroundColor: c.primary, gap: 10 }}>
@@ -309,10 +312,8 @@ export default function ChallengeDetail() {
       <Card style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
         <Stat label="Longest" value={String(v.longest)} />
         <Stat label="Clean days" value={String(v.cleanDays)} />
-        {isPro && v.moneyTracked ? <Stat label="You kept" value={formatMoney(v.money)} /> : null}
-        {isPro && v.moneyTracked && v.group && v.group.members.length > 1 ? (
-          <Stat label="Group kept" value={formatMoney(v.group.money)} />
-        ) : null}
+        {v.showMoney ? <Stat label="You kept" value={formatMoney(v.money)} /> : null}
+        {v.showMoney && v.group && v.group.members.length > 1 ? <Stat label="Group kept" value={formatMoney(v.group.money)} /> : null}
       </Card>
 
       {habitCosts(challenge.habit) ? (
