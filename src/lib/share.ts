@@ -29,7 +29,7 @@ export async function targetAvailable(t: ShareTarget): Promise<boolean> {
 export class ShareUnavailable extends Error {}
 
 /**
- * Share a captured card. `image` is a file:// URI, `caption` the post text,
+ * Share a captured card. `image` is a file:// URI (PNG, or GIF when animated), `caption` the post text,
  * `link` the cleanchain.app link it carries. Resolves false if the user cancelled.
  */
 export async function shareCard(t: ShareTarget, image: string, caption: string, link: string): Promise<boolean> {
@@ -56,7 +56,12 @@ export async function shareCard(t: ShareTarget, image: string, caption: string, 
       return true;
     }
     if (l) {
-      await l.default.open({ url: image, message: t === 'save' ? undefined : caption, type: 'image/png', failOnCancel: false });
+      await l.default.open({
+        url: image,
+        message: t === 'save' ? undefined : caption,
+        type: image.endsWith('.gif') ? 'image/gif' : 'image/png',
+        failOnCancel: false,
+      });
       return true;
     }
     const r = await RNShare.share({ url: image, message: t === 'save' ? undefined : caption });

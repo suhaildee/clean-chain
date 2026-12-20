@@ -74,12 +74,12 @@ export function ShareCard({ content, format, ref }: { content: CardContent; form
 
       {!square && (
         <View>
-          <Chain links={Math.min(content.links, 21)} color={linkColor} scale={1.05} max={21} />
+          <Chain links={Math.min(content.links, 21)} color={linkColor} scale={1.05} max={21} still />
         </View>
       )}
 
       <View style={{ gap: 6 }}>
-        {square && <Chain links={Math.min(content.links, 9)} color={linkColor} scale={0.85} max={9} />}
+        {square && <Chain links={Math.min(content.links, 9)} color={linkColor} scale={0.85} max={9} still />}
         {content.friendsLine && <Text style={{ color: sub, fontSize: 15 }}>{content.friendsLine}</Text>}
         <Text style={{ color: sub, fontSize: 14 }}>
           One link a day · {config.domain}

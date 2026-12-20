@@ -12,7 +12,7 @@ import { formatMoney } from '@/lib/money';
 import { useAppState } from '@/store/store';
 import { useColors } from '@/theme';
 
-import { Body, Card, Muted, Num, Row } from './ui';
+import { Body, Card, CountUp, Muted, Row } from './ui';
 
 const WEEKDAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -127,7 +127,7 @@ export function MoneyChart({ v }: { v: ChallengeView }) {
       <Row style={{ justifyContent: 'space-between', alignItems: 'flex-end' }}>
         <View>
           <Muted style={{ fontSize: 13, fontWeight: '600', letterSpacing: 0.5 }}>MONEY KEPT</Muted>
-          <Num style={{ fontSize: 32, color: c.primary }}>{formatMoney(total)}</Num>
+          <CountUp to={total} format={formatMoney} ms={1500} style={{ fontSize: 32, color: c.primary }} />
         </View>
         <Muted style={{ fontSize: 13 }}>{v.cleanDays === 1 ? '1 clean day' : `${v.cleanDays} clean days`}</Muted>
       </Row>

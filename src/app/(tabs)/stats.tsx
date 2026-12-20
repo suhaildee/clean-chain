@@ -5,7 +5,7 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { HealthMilestones, Heatmap, MoneyChart } from '@/components/Insights';
 
-import { Body, Button, Card, Heading, Muted, Num, Row, Screen, Tag, Title } from '@/components/ui';
+import { Body, Button, Card, CountUp, Heading, Muted, Row, Screen, Tag, Title } from '@/components/ui';
 import { endDate } from '@/lib/chain';
 import { LocalDate, shortLabel } from '@/lib/dates';
 import { habitTitle } from '@/lib/habits';
@@ -90,12 +90,12 @@ export default function Stats() {
       {picked && <HealthMilestones v={picked} />}
       <View style={{ gap: 12, opacity: isPro ? 1 : 0.35 }} accessibilityElementsHidden={!isPro}>
         <Row style={{ gap: 12 }}>
-          <StatCard label="Current chain" value={String(totals.current)} />
-          <StatCard label="Longest chain" value={String(totals.longest)} />
+          <StatCard label="Current chain" value={totals.current} />
+          <StatCard label="Longest chain" value={totals.longest} />
         </Row>
         <Row style={{ gap: 12 }}>
-          <StatCard label="Clean days" value={String(totals.clean)} />
-          <StatCard label="Money kept" value={formatMoney(totals.money)} />
+          <StatCard label="Clean days" value={totals.clean} />
+          <StatCard label="Money kept" value={totals.money} format={formatMoney} />
         </Row>
         <Muted>
           Across {totals.count} {totals.count === 1 ? 'challenge' : 'challenges'}.
@@ -145,11 +145,11 @@ function lastDay(c: Challenge): LocalDate {
   return endDate(c.startDate, c.lengthDays) ?? c.startDate;
 }
 
-function StatCard({ label, value }: { label: string; value: string }) {
+function StatCard({ label, value, format }: { label: string; value: number; format?: (n: number) => string }) {
   const c = useColors();
   return (
     <Card style={{ flex: 1, gap: 4 }}>
-      <Num style={{ fontSize: 32, color: c.primary }}>{value}</Num>
+      <CountUp to={value} format={format} style={{ fontSize: 32, color: c.primary }} />
       <Muted style={{ fontSize: 14 }}>{label}</Muted>
     </Card>
   );

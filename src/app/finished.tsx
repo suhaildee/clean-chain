@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { ActionSheetIOS, ActivityIndicator, Alert, Share, View } from 'react-native';
 
 import { Chain } from '@/components/Chain';
-import { Body, Button, Heading, Muted, Num, Screen, Tag } from '@/components/ui';
+import { Body, Button, CountUp, Heading, Muted, Screen, Tag } from '@/components/ui';
 import { viewChallenge } from '@/lib/challengeView';
 import { createGroupChallenge, extendGroup, inviteMessage } from '@/lib/groups';
 import { habitWithout } from '@/lib/habits';
@@ -115,7 +115,7 @@ export default function Finished() {
       }>
       <View style={{ alignItems: 'center', gap: 10, paddingTop: 40 }}>
         <Tag>CHALLENGE DONE</Tag>
-        <Num style={{ fontSize: 96, lineHeight: 100, fontWeight: '900' }}>{v.cleanDays}</Num>
+        <CountUp to={v.cleanDays} ms={1500} style={{ fontSize: 96, lineHeight: 100, fontWeight: '900' }} />
         <Heading style={{ fontSize: 24, marginTop: -6, textAlign: 'center' }}>
           clean {v.cleanDays === 1 ? 'day' : 'days'}
           {length ? ` in ${length}` : ''}.
@@ -134,7 +134,7 @@ export default function Finished() {
         )}
         {kept != null && (
           <View style={{ alignItems: 'center', marginTop: 6 }} accessibilityRole="summary">
-            <Num style={{ fontSize: 34, lineHeight: 40, color: c.primary }}>{formatMoney(kept)}</Num>
+            <CountUp to={kept} format={formatMoney} ms={1600} style={{ fontSize: 34, lineHeight: 40, color: c.primary }} />
             <Muted>kept, not spent</Muted>
             {groupKept != null && <Muted style={{ marginTop: 4 }}>Your group kept {formatMoney(groupKept)} together.</Muted>}
           </View>

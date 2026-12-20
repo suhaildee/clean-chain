@@ -4,7 +4,7 @@ import { View } from 'react-native';
 import { Chain } from '@/components/Chain';
 import { bigMilestoneLine, Celebration, isBigMilestone } from '@/components/Celebration';
 import { UndoButton } from '@/components/UndoButton';
-import { Body, Button, CountUp, Heading, Muted, Num, Screen, Tag } from '@/components/ui';
+import { Body, Button, CountUp, Heading, Muted, Screen, Tag } from '@/components/ui';
 import { viewChallenge } from '@/lib/challengeView';
 import { habitWithout } from '@/lib/habits';
 import { formatMoney } from '@/lib/money';
@@ -79,7 +79,7 @@ export default function Milestone() {
         <Muted style={{ textAlign: 'center' }}>{sub}</Muted>
         {kind === 'complete' && kept && (
           <View style={{ alignItems: 'center', marginTop: 6 }} accessibilityRole="summary">
-            <Num style={{ fontSize: 34, lineHeight: 40, color: c.primary }}>{formatMoney(kept.mine)}</Num>
+            <CountUp to={kept.mine} format={formatMoney} ms={1600} style={{ fontSize: 34, lineHeight: 40, color: c.primary }} />
             <Muted>kept, not spent</Muted>
             {kept.group != null && <Muted style={{ marginTop: 4 }}>Your group kept {formatMoney(kept.group)} together.</Muted>}
           </View>

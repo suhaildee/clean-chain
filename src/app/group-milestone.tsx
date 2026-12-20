@@ -8,7 +8,7 @@ import { Text, View } from 'react-native';
 
 import { Chain } from '@/components/Chain';
 import { CheerButtons } from '@/components/Cheers';
-import { Button, Heading, Muted, Num, Screen, Tag } from '@/components/ui';
+import { Button, CountUp, Heading, Muted, Screen, Tag } from '@/components/ui';
 import { viewChallenge } from '@/lib/challengeView';
 import { habitWithout } from '@/lib/habits';
 import { formatMoney } from '@/lib/money';
@@ -67,7 +67,7 @@ export default function GroupMilestone() {
             </Text>
           ))}
         </View>
-        <Num style={{ fontSize: 110, lineHeight: 112, fontWeight: '900' }}>{n}</Num>
+        <CountUp to={n} style={{ fontSize: 110, lineHeight: 112, fontWeight: '900' }} />
         <Heading style={{ fontSize: 26, marginTop: -6, textAlign: 'center' }}>
           {kind === 'group_complete' ? 'days. A full chain, together.' : 'days.'}
         </Heading>
@@ -76,7 +76,7 @@ export default function GroupMilestone() {
         </Muted>
         {kind === 'group_complete' && groupKept != null && (
           <View style={{ alignItems: 'center' }}>
-            <Num style={{ fontSize: 34, lineHeight: 40, color: c.primary }}>{formatMoney(groupKept)}</Num>
+            <CountUp to={groupKept} format={formatMoney} ms={1600} style={{ fontSize: 34, lineHeight: 40, color: c.primary }} />
             <Muted>kept together, not spent</Muted>
           </View>
         )}

@@ -1,11 +1,12 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { Animated, View } from 'react-native';
+import { View } from 'react-native';
 
 import { Chain } from '@/components/Chain';
+import { Motion } from '@/components/Motion';
 import { UndoButton } from '@/components/UndoButton';
-import { Button, Heading, Muted, Num, Screen } from '@/components/ui';
+import { Button, CountUp, Heading, Muted, Screen } from '@/components/ui';
 import { viewChallenge } from '@/lib/challengeView';
+import { linkSnap } from '@/lib/scenes';
 import { useAppState } from '@/store/store';
 import { useColors } from '@/theme';
 
@@ -13,12 +14,6 @@ export default function CheckinDone() {
   const c = useColors();
   const { id } = useLocalSearchParams<{ id: string }>();
   const challenge = useAppState((s) => s.challenges.find((x) => x.id === id));
-  const [ring] = useState(() => new Animated.Value(0));
-
-  useEffect(() => {
-    Animated.spring(ring, { toValue: 1, friction: 5, tension: 90, useNativeDriver: true }).start();
-  }, [ring]);
-
   if (!challenge) return null;
   const v = viewChallenge(challenge, new Date());
 
@@ -50,24 +45,15 @@ export default function CheckinDone() {
             alignItems: 'center',
             justifyContent: 'center',
           }}>
-          <Animated.View
-            accessibilityElementsHidden
-            style={{
-              width: 130,
-              height: 84,
-              borderRadius: 42,
-              borderWidth: 18,
-              borderColor: c.accent,
-              boxShadow: `0 0 0 14px ${c.glow}`,
-              opacity: ring,
-              transform: [{ scale: ring.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] }) }, { rotate: '-12deg' }],
-            }}
-          />
+          <Motion scene={linkSnap} style={{ width: 280, height: 280 }} />
         </View>
         <View style={{ alignItems: 'center' }}>
-          <Num style={{ fontSize: 48, lineHeight: 52, fontWeight: '900' }} accessibilityRole="header">
-            Day {v.dayNo}.
-          </Num>
+          <CountUp
+            to={v.dayNo}
+            format={(n) => `Day ${n}.`}
+            ms={1000}
+            style={{ fontSize: 48, lineHeight: 52, fontWeight: '900' }}
+          />
           <Heading style={{ fontSize: 26, marginTop: 4 }}>Link added.</Heading>
         </View>
         <Muted style={{ textAlign: 'center', fontSize: 16 }}>{sub}</Muted>
