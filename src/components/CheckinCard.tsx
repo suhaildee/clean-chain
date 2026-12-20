@@ -22,6 +22,7 @@ export function CheckinCard({ v, now }: { v: ChallengeView; now: Date }) {
   const pause = currentPause(v.c, now);
   const late = date && date !== v.today;
   const total = v.total ? ` of ${v.total}` : '';
+  const slippedToday = v.c.checkins.some((x) => x.date === v.today && x.status === 'slipped');
 
   const answer = (status: 'clean' | 'slipped') => {
     const chainBefore = v.chain;
@@ -65,11 +66,17 @@ export function CheckinCard({ v, now }: { v: ChallengeView; now: Date }) {
           </Muted>
         </Row>
         <Row>
-          <SymbolView name="checkmark.circle.fill" tintColor={c.primary} size={28} />
-          <Title style={{ fontSize: 24, lineHeight: 30, flex: 1 }}>Today&apos;s link is in.</Title>
+          <SymbolView
+            name={slippedToday ? 'arrow.clockwise.circle.fill' : 'checkmark.circle.fill'}
+            tintColor={slippedToday ? c.amberText : c.primary}
+            size={28}
+          />
+          <Title style={{ fontSize: 24, lineHeight: 30, flex: 1 }}>
+            {slippedToday ? 'Thanks for being honest.' : 'Today\u2019s link is in.'}
+          </Title>
         </Row>
         <Row style={{ justifyContent: 'space-between' }}>
-          <Muted>See you tomorrow.</Muted>
+          <Muted>{slippedToday ? 'A new chain starts tomorrow.' : 'See you tomorrow.'}</Muted>
           {editable && (
             <Pressable accessibilityRole="button" hitSlop={10} onPress={() => setEditing(editable)}>
               <Text style={{ color: c.primary, fontWeight: '600', fontSize: 15 }}>

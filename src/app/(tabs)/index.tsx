@@ -100,15 +100,17 @@ export default function Home() {
           <Card>
             <Row style={{ justifyContent: 'space-between', alignItems: 'baseline' }}>
               <Body style={{ fontWeight: '600' }}>Your chain</Body>
-              <CountUp
-                to={main.chain}
-                format={(n) => `${n} ${n === 1 ? 'link' : 'links'}`}
-                style={{ fontSize: 22, color: c.primary }}
-              />
+              <CountUp to={main.chain} format={(n) => `${n} ${n === 1 ? 'link' : 'links'}`} style={{ fontSize: 22, color: c.primary }} />
             </Row>
             <Chain links={main.chain} tail={main.todayAnswered ? null : 'today'} />
             <Row style={{ justifyContent: 'space-between' }}>
-              <Muted style={{ fontSize: 14 }}>{main.todayAnswered ? 'Link added today' : "Today's link is waiting"}</Muted>
+              <Muted style={{ fontSize: 14 }}>
+                {!main.todayAnswered
+                  ? "Today's link is waiting"
+                  : main.c.checkins.some((x) => x.date === main.today && x.status === 'slipped')
+                    ? 'Starting fresh tomorrow'
+                    : 'Link added today'}
+              </Muted>
               <Muted style={{ fontSize: 14 }}>
                 {main.left == null
                   ? `Day ${main.dayNo}`
