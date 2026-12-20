@@ -6,7 +6,7 @@ import { Pressable, Text, View } from 'react-native';
 import type { ChallengeView } from '@/lib/challengeView';
 import { answerableDates } from '@/lib/chain';
 import { LocalDate, longLabel } from '@/lib/dates';
-import { checkIn, currentPause, keepChallenge } from '@/store/store';
+import { checkIn, currentPause, keepChallenge, useAppState } from '@/store/store';
 import { useColors } from '@/theme';
 
 import { Chain } from './Chain';
@@ -157,6 +157,41 @@ function ChainFooter({ v }: { v: ChallengeView }) {
         </Muted>
       </Row>
       <Chain links={v.chain} tail={v.todayAnswered ? null : 'today'} />
+      <FreezeLine v={v} />
     </View>
+  );
+}
+
+/** This challenge's streak freezes; for someone who never had Pro, a small hint instead. */
+function FreezeLine({ v }: { v: ChallengeView }) {
+  const c = useColors();
+  const isPro = useAppState((s) => s.settings.isPro);
+  const { available, cap, nextIn } = v.freezes;
+  if (!isPro && available === 0) {
+    if (cap > 0) return null; // Pro ended and its freezes are used up: nothing to show.
+    return (
+      <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/paywall', params: { reason: 'freeze' } })}>
+        <Row style={{ gap: 6 }}>
+          <SymbolView name="snowflake" tintColor={c.muted} size={14} />
+          <Muted style={{ fontSize: 13, flex: 1 }}>Streak freezes protect a missed day</Muted>
+          <Tag>PRO</Tag>
+        </Row>
+      </Pressable>
+    );
+  }
+  const have = available > 0 ? `${available} streak ${available === 1 ? 'freeze' : 'freezes'} ready` : 'No streak freezes yet';
+  const next = !isPro
+    ? ' from Pro'
+    : available < cap
+      ? ` · next in ${nextIn} clean ${nextIn === 1 ? 'day' : 'days'}`
+      : " · that's the most you can hold";
+  return (
+    <Row style={{ gap: 6 }}>
+      <SymbolView name="snowflake" tintColor={c.muted} size={14} />
+      <Muted style={{ fontSize: 13, flex: 1 }}>
+        {have}
+        {next}
+      </Muted>
+    </Row>
   );
 }

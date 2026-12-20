@@ -1,24 +1,28 @@
 import { router, useFocusEffect } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useCallback, useMemo } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, Share, Text, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring, ZoomIn } from 'react-native-reanimated';
 
 import { CheckinCard } from '@/components/CheckinCard';
 import { FriendMilestones } from '@/components/Cheers';
-import { Body, Button, Card, CountUp, Heading, Muted, Num, Row, Screen, Tag, Title } from '@/components/ui';
+import { Body, Button, Card, CountUp, Heading, Muted, Num, ProgressBar, Row, Screen, Tag, Title } from '@/components/ui';
 import { groupMilestonesNow } from '@/lib/chain';
 import { ChallengeView, viewChallenge } from '@/lib/challengeView';
 import { longLabel } from '@/lib/dates';
+import { inviteMessage } from '@/lib/groups';
 import { startNewChallenge } from '@/lib/navigation';
 import { formatMoney } from '@/lib/money';
 import { useNow } from '@/lib/useNow';
 import { applyFreeze, celebrateGroupMilestones, isActive, needsFinish, useAppState } from '@/store/store';
 import { useColors } from '@/theme';
 
-function greeting(now: Date) {
+function greeting(now: Date, name: string | null) {
   const h = now.getHours();
-  return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
+  // After midnight it isn't morning yet.
+  if (h < 4) return name ? `Up late, ${name}?` : 'Up late?';
+  const word = h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
+  return name ? `${word}, ${name}` : word;
 }
 
 export default function Home() {
@@ -66,10 +70,7 @@ export default function Home() {
       <Row style={{ justifyContent: 'space-between' }}>
         <View>
           <Muted>{longLabel(main?.today ?? new Date().toISOString().slice(0, 10))}</Muted>
-          <Heading style={{ fontSize: 26, lineHeight: 31, marginTop: 2 }}>
-            {greeting(now)}
-            {name ? `, ${name}` : ''}
-          </Heading>
+          <Heading style={{ fontSize: 26, lineHeight: 31, marginTop: 2 }}>{greeting(now, name)}</Heading>
         </View>
         {main && <NewChallengeButton onPress={() => startNewChallenge(isPro)} />}
       </Row>
@@ -134,28 +135,6 @@ export default function Home() {
             </Card>
           )}
 
-          {isPro && (
-            <Row style={{ gap: 8, paddingHorizontal: 4 }}>
-              <SymbolView name="snowflake" tintColor={c.muted} size={16} />
-              <Muted style={{ fontSize: 14, flex: 1 }}>
-                {main.freezes.available > 0
-                  ? `${main.freezes.available} streak ${main.freezes.available === 1 ? 'freeze' : 'freezes'} ready`
-                  : 'No streak freezes yet'}
-                {main.freezes.available < main.freezes.cap
-                  ? ` · next in ${main.freezes.nextIn} clean ${main.freezes.nextIn === 1 ? 'day' : 'days'}`
-                  : " · that's the most you can hold"}
-              </Muted>
-            </Row>
-          )}
-          {!isPro && main.freezes.available > 0 && (
-            <Row style={{ gap: 8, paddingHorizontal: 4 }}>
-              <SymbolView name="snowflake" tintColor={c.muted} size={16} />
-              <Muted style={{ fontSize: 14, flex: 1 }}>
-                {main.freezes.available} streak {main.freezes.available === 1 ? 'freeze' : 'freezes'} left from Pro
-              </Muted>
-            </Row>
-          )}
-
           {main.showMoney ? (
             <Card style={{ gap: 4 }}>
               <Row>
@@ -179,10 +158,28 @@ export default function Home() {
               <Card style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 14 }}>
                 <View style={{ flex: 1 }}>
                   <Body style={{ fontWeight: '600', fontSize: 15 }}>{v.title}</Body>
-                  <Muted style={{ fontSize: 13 }}>
-                    {v.onHold ? 'On hold' : `${withWhom(v)} · Day ${v.dayNo}${v.total ? ` of ${v.total}` : ''}`}
-                  </Muted>
+                  <Muted style={{ fontSize: 13 }}>{v.onHold ? 'On hold' : v.total ? withWhom(v) : `${withWhom(v)} · Day ${v.dayNo}`}</Muted>
+                  {v.total && !v.onHold ? (
+                    <Row style={{ gap: 8, marginTop: 6 }}>
+                      <View style={{ flex: 1, maxWidth: 140 }}>
+                        <ProgressBar value={v.progress} />
+                      </View>
+                      <Muted style={{ fontSize: 12, fontVariant: ['tabular-nums'] }}>
+                        {v.dayNo}/{v.total}
+                      </Muted>
+                    </Row>
+                  ) : null}
                 </View>
+                {v.group && v.group.members.length < 2 && !v.onHold ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`Invite friends to ${v.title}`}
+                    hitSlop={6}
+                    onPress={() => Share.share({ message: inviteMessage(v.c) }).catch(() => {})}
+                    style={{ backgroundColor: c.primary, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 7 }}>
+                    <Text style={{ color: c.onPrimary, fontSize: 13, fontWeight: '700' }}>Invite</Text>
+                  </Pressable>
+                ) : null}
                 <TodayChip v={v} />
                 <Num
                   style={{ color: c.primary, fontSize: 17, minWidth: 22, textAlign: 'right' }}
