@@ -99,10 +99,19 @@ export interface HealthMilestone {
 }
 
 export interface HealthInfo {
+  /** Card title: the body for most habits, the mind for social media. */
+  title: string;
+  icon: 'heart.fill' | 'brain.head.profile';
   milestones: HealthMilestone[];
   source: string;
   sourceUrl: string;
+  /** A second source, when one milestone comes from another study. */
+  source2?: { name: string; url: string };
+  /** Shown above the timeline, e.g. alcohol withdrawal for heavy drinkers. */
+  caution?: string;
 }
+
+const BODY = { title: "What's happening in your body", icon: 'heart.fill' } as const;
 
 /**
  * General information only, never medical advice (brief, section 8). Smoking
@@ -110,6 +119,7 @@ export interface HealthInfo {
  * covers nicotine withdrawal, from Australia's Department of Health.
  */
 const SMOKING: HealthInfo = {
+  ...BODY,
   source: 'NHS (UK)',
   sourceUrl: 'https://www.nhs.uk/better-health/quit-smoking/',
   milestones: [
@@ -124,6 +134,7 @@ const SMOKING: HealthInfo = {
 };
 
 const VAPING: HealthInfo = {
+  ...BODY,
   source: 'Australian Government Department of Health',
   sourceUrl: 'https://www.health.gov.au/topics/smoking-vaping-and-tobacco/how-to-quit/what-it-feels-like',
   milestones: [
@@ -134,10 +145,71 @@ const VAPING: HealthInfo = {
   ],
 };
 
+/** Alcohol: NSW Health's timeline (Dec 2026). Heavy daily drinkers get a caution first. */
+const ALCOHOL: HealthInfo = {
+  ...BODY,
+  source: 'NSW Health',
+  sourceUrl: 'https://yourroom.health.nsw.gov.au/whats-new/Pages/health-benefits-when-you-stop-drinking.aspx',
+  caution: 'If you drink heavily every day, talk to a doctor before stopping. Withdrawal can be serious.',
+  milestones: [
+    { day: 1, text: 'Alcohol takes about 24 hours to leave your body, and dehydration starts to ease.' },
+    { day: 7, text: 'After a week, sleep often improves and mornings can feel more energetic.' },
+    { day: 30, text: 'After a few weeks, most people start to feel better. Bloating and heartburn often settle within four weeks.' },
+    { day: 180, text: 'Liver repair starts within weeks. For moderate drinkers, damage may be fully reversed by about six months.' },
+    { day: 365, text: 'Longer term, the risk of heart disease, stroke, type 2 diabetes and several cancers goes down.' },
+  ],
+};
+
+/** Added sugar: the evidence is softer, so it's one study's findings, said as such. */
+const SUGAR: HealthInfo = {
+  ...BODY,
+  source: 'a Monell Chemical Senses Center study (2016)',
+  sourceUrl: 'https://pubmed.ncbi.nlm.nih.gov/26607941/',
+  milestones: [
+    { day: 60, text: 'In one study, after about two months of cutting sugar, people found low-sugar foods tasted sweeter.' },
+    { day: 90, text: 'By three months, people in that study rated sweet foods about 40% sweeter than those who kept eating sugar.' },
+  ],
+};
+
+/** Junk food: one recent trial on less processed food. */
+const JUNK: HealthInfo = {
+  ...BODY,
+  source: 'a UCL trial (2025)',
+  sourceUrl: 'https://www.ucl.ac.uk/news/2025/aug/less-processed-diet-may-be-more-beneficial-weight-loss',
+  milestones: [
+    {
+      day: 56,
+      text: 'In one trial, people who ate mostly unprocessed food for 8 weeks had fewer cravings and found them easier to resist.',
+    },
+  ],
+};
+
+/** Social media: the mind, not the body. */
+const SOCIAL: HealthInfo = {
+  title: "What's changing for you",
+  icon: 'brain.head.profile',
+  source: 'the University of Bath',
+  sourceUrl: 'https://www.bath.ac.uk/announcements/social-media-break-improves-mental-health-new-study/',
+  source2: {
+    name: 'JAMA Network Open (via NPR)',
+    url: 'https://www.npr.org/2025/12/02/nx-s1-5627156/social-media-digital-detox-depression-anxiety',
+  },
+  milestones: [
+    {
+      day: 7,
+      text: 'In one trial, a week off social media lifted wellbeing and eased anxiety and low mood. In another, young adults also slept better after a week.',
+    },
+  ],
+};
+
 export function healthInfo(habit: HabitId): HealthInfo | null {
   if (habit === 'smoking') return SMOKING;
   if (habit === 'vape' || habit === 'vaping') return VAPING;
-  return null;
+  if (habit === 'alcohol') return ALCOHOL;
+  if (habit === 'sugar') return SUGAR;
+  if (habit === 'junk') return JUNK;
+  if (habit === 'social') return SOCIAL;
+  return null; // custom: we can't know the habit
 }
 
 /** Milestones reached after `days` clean days in a row, and the next one. */

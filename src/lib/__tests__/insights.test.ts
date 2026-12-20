@@ -49,7 +49,9 @@ describe('money over time', () => {
 
 describe('health milestones', () => {
   it('only exists for smoking and vaping', () => {
-    expect(healthInfo('sugar')).toBeNull();
+    expect(healthInfo('custom')).toBeNull();
+    expect(healthInfo('social')?.title).toBe("What's changing for you");
+    expect(healthInfo('alcohol')?.caution).toBeTruthy();
     expect(healthInfo('smoking')?.source).toBe('NHS (UK)');
     expect(healthInfo('vaping')).toBe(healthInfo('vape'));
   });

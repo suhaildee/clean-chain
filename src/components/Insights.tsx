@@ -173,9 +173,14 @@ export function HealthMilestones({ v }: { v: ChallengeView }) {
   return (
     <Card style={{ gap: 12 }}>
       <Row>
-        <SymbolView name="heart.fill" tintColor={c.primary} size={20} />
-        <Body style={{ flex: 1, fontWeight: '700' }}>What&apos;s happening in your body</Body>
+        <SymbolView name={info.icon} tintColor={c.primary} size={20} />
+        <Body style={{ flex: 1, fontWeight: '700' }}>{info.title}</Body>
       </Row>
+      {info.caution && (
+        <View style={{ backgroundColor: c.amberBg, borderRadius: 12, padding: 10 }}>
+          <Text style={{ color: c.amberText, fontSize: 13, lineHeight: 18, fontWeight: '600' }}>{info.caution}</Text>
+        </View>
+      )}
       {info.milestones.map((m) => {
         const done = days >= m.day;
         const isNext = next?.day === m.day;
@@ -199,6 +204,13 @@ export function HealthMilestones({ v }: { v: ChallengeView }) {
           <Text style={{ color: c.primary, fontWeight: '600' }}>Read more</Text>
         </Muted>
       </Pressable>
+      {info.source2 && (
+        <Pressable accessibilityRole="link" onPress={() => WebBrowser.openBrowserAsync(info.source2!.url)}>
+          <Muted style={{ fontSize: 12, lineHeight: 17 }}>
+            Also from {info.source2.name}. <Text style={{ color: c.primary, fontWeight: '600' }}>Read more</Text>
+          </Muted>
+        </Pressable>
+      )}
     </Card>
   );
 }
