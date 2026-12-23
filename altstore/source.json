@@ -16,6 +16,15 @@
       "category": "lifestyle",
       "versions": [
         {
+          "version": "1.0.20",
+          "buildVersion": "20",
+          "date": "2026-12-23",
+          "localizedDescription": "Test build 1.0.20.",
+          "downloadURL": "https://github.com/suhaildee/clean-chain/releases/download/build-20/CleanChain.ipa",
+          "size": 21759291,
+          "minOSVersion": "16.4"
+        },
+        {
           "version": "1.0.19",
           "buildVersion": "19",
           "date": "2026-12-23",
@@ -94,15 +103,6 @@
           "localizedDescription": "Test build 1.0.6.",
           "downloadURL": "https://github.com/suhaildee/clean-chain/releases/download/build-6/CleanChain.ipa",
           "size": 20297955,
-          "minOSVersion": "16.4"
-        },
-        {
-          "version": "1.0.5",
-          "buildVersion": "5",
-          "date": "2026-12-18",
-          "localizedDescription": "Test build 1.0.5.",
-          "downloadURL": "https://github.com/suhaildee/clean-chain/releases/download/build-5/CleanChain.ipa",
-          "size": 20291107,
           "minOSVersion": "16.4"
         }
       ],
