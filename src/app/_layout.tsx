@@ -4,6 +4,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import { AppState, useColorScheme } from 'react-native';
 
+import { Opening } from '@/components/Opening';
 import { deviceTimeZone } from '@/lib/dates';
 import { restoreSession, syncGroups, syncHolds, updateProfile } from '@/lib/groups';
 import { syncReferrals } from '@/lib/referrals';
@@ -28,7 +29,6 @@ export default function RootLayout() {
   };
 
   useEffect(() => {
-    SplashScreen.hideAsync();
     rescheduleReminders().catch(() => {});
     // Keep reminders, and groups on hold after Pro ends, in step with challenges and settings.
     let t: ReturnType<typeof setTimeout> | undefined;
@@ -99,6 +99,8 @@ export default function RootLayout() {
         <Stack.Screen name="join/[code]" options={{ presentation: 'modal' }} />
         <Stack.Screen name="join/index" options={{ presentation: 'modal' }} />
       </Stack>
+      {/* Takes over from the native splash screen, and hides it once it's drawn. */}
+      <Opening />
     </ThemeProvider>
   );
 }

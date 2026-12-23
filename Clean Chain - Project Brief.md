@@ -109,6 +109,8 @@ push_tokens       user_id, token, updated_at
 
 ## 5. Screens
 
+**Opening animation (Dee, Dec 23 2026).** Every cold start continues from the splash screen: the two logo links pull apart and snap together, and the app fades in, in under a second and a half. The first time, before onboarding, a skippable intro of about five seconds follows the snap: the links become a chain that grows a link a day, then two friends' chains join it ("Every clean day adds a link.", "Friends build theirs right beside you."). It plays once. Reduce Motion shows a short fade instead.
+
 1. **Welcome:** "Quit something together. One link a day." and a "Start" button.
 2. **Pick your habit:** the presets in the order above.
 3. **Why are you doing this?** Optional free text, shown back to the user on hard days.

@@ -12,6 +12,7 @@ import { ChallengeView, viewChallenge } from '@/lib/challengeView';
 import { longLabel } from '@/lib/dates';
 import { inviteMessage } from '@/lib/groups';
 import { startNewChallenge } from '@/lib/navigation';
+import { useOpening } from '@/lib/opening';
 import { formatMoney } from '@/lib/money';
 import { useNow } from '@/lib/useNow';
 import { applyFreeze, celebrateGroupMilestones, isActive, needsFinish, useAppState } from '@/store/store';
@@ -32,6 +33,7 @@ export default function Home() {
   const name = useAppState((s) => s.displayName);
   const settings = useAppState((s) => s.settings);
   const isPro = settings.isPro;
+  const opening = useOpening();
 
   const views = useMemo(
     () => challenges.filter((x) => isActive(x, now)).map((x) => viewChallenge(x, now, settings)),
@@ -50,6 +52,8 @@ export default function Home() {
   // short wait lets a check-in's own screen open first; leaving Home cancels it.
   useFocusEffect(
     useCallback(() => {
+      // Not on top of the opening animation.
+      if (opening) return;
       const t = setTimeout(() => {
         // A challenge that just reached its end gets its finish screen once,
         // after its last day has been answered (or can't be any more).
@@ -68,7 +72,7 @@ export default function Home() {
         }
       }, 700);
       return () => clearTimeout(t);
-    }, [views, challenges, now]),
+    }, [views, challenges, now, opening]),
   );
 
   return (
