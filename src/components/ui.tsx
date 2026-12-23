@@ -22,6 +22,7 @@ export function Screen({
   edges = ['top', 'bottom'],
   nativeHeader = false,
   tabs = false,
+  background,
 }: {
   children: ReactNode;
   footer?: ReactNode;
@@ -31,6 +32,8 @@ export function Screen({
   nativeHeader?: boolean;
   /** A tab screen: leave room for the floating tab bar too. */
   tabs?: boolean;
+  /** Instead of the theme's background (the milestone glow is dark in both modes). */
+  background?: string;
 }) {
   const c = useColors();
   const insets = useSafeAreaInsets();
@@ -40,7 +43,7 @@ export function Screen({
   const scrollsToEdge = scroll && !footer;
   const safeEdges = (nativeHeader ? [] : edges).filter((e) => !(scrollsToEdge && e === 'bottom'));
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }} edges={safeEdges}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: background ?? c.bg }} edges={safeEdges}>
       {scroll ? (
         <ScrollView
           contentInsetAdjustmentBehavior={nativeHeader ? 'automatic' : 'never'}
@@ -102,6 +105,8 @@ function usePressScale() {
   };
 }
 
+const countEase = (x: number) => 1 - Math.pow(1 - x, 3);
+
 /**
  * A number that counts up from 0 when it first shows, and glides from the old
  * value to the new one when it changes (straight to the value with Reduce Motion).
@@ -110,11 +115,16 @@ export function CountUp({
   to,
   format = String,
   ms = 1300,
+  delay = 0,
+  ease = countEase,
   style,
 }: {
   to: number;
   format?: (n: number) => string;
   ms?: number;
+  delay?: number;
+  /** Keep it stable (not an inline function). */
+  ease?: (x: number) => number;
   style?: TextProps['style'];
 }) {
   const reduced = useReducedMotion();
@@ -124,10 +134,10 @@ export function CountUp({
     if (reduced) return;
     let raf = 0;
     const from = now.current;
-    const start = Date.now();
+    const start = Date.now() + delay;
     const tick = () => {
-      const t = Math.min(1, (Date.now() - start) / ms);
-      const eased = 1 - Math.pow(1 - t, 3);
+      const t = Math.min(1, Math.max(0, (Date.now() - start) / ms));
+      const eased = ease(t);
       const v = from + (to - from) * eased;
       now.current = t === 1 ? to : v;
       setShown(t === 1 ? to : Number.isInteger(to) && Number.isInteger(from) ? Math.round(v) : v);
@@ -135,7 +145,7 @@ export function CountUp({
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [to, ms, reduced]);
+  }, [to, ms, delay, ease, reduced]);
   return (
     <Num style={style} accessibilityLabel={format(to)}>
       {format(reduced ? to : shown)}
@@ -177,6 +187,7 @@ export function Button({
   disabled,
   style,
   icon,
+  onDark = false,
   accessibilityHint,
 }: {
   title: string;
@@ -185,11 +196,21 @@ export function Button({
   disabled?: boolean;
   style?: ViewStyle;
   icon?: SFSymbol;
+  /** On the always-dark milestone screen: white button, light words. */
+  onDark?: boolean;
   accessibilityHint?: string;
 }) {
   const c = useColors();
   const press = usePressScale();
-  const fg = kind === 'primary' ? c.onPrimary : kind === 'secondary' ? c.primary : c.muted;
+  const fg = onDark
+    ? kind === 'primary'
+      ? '#18181B'
+      : 'rgba(255,255,255,0.75)'
+    : kind === 'primary'
+      ? c.onPrimary
+      : kind === 'secondary'
+        ? c.primary
+        : c.muted;
   return (
     <Animated.View style={[press.style, { flex: style?.flex, alignSelf: style?.alignSelf }]}>
       <Pressable
@@ -202,7 +223,7 @@ export function Button({
         onPressOut={press.onPressOut}
         style={({ pressed }) => [
           styles.button,
-          kind === 'primary' && { backgroundColor: pressed ? c.primaryPressed : c.primary },
+          kind === 'primary' && { backgroundColor: onDark ? (pressed ? '#D4D4D8' : '#FFFFFF') : pressed ? c.primaryPressed : c.primary },
           kind === 'secondary' && { borderWidth: 1.5, borderColor: c.borderStrong, backgroundColor: pressed ? c.tint : 'transparent' },
           kind === 'ghost' && { height: 44 },
           disabled && { opacity: 0.4 },

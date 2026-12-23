@@ -6,12 +6,11 @@ import { Motion } from '@/components/Motion';
 import { UndoButton } from '@/components/UndoButton';
 import { Button, CountUp, Heading, Muted, Screen } from '@/components/ui';
 import { viewChallenge } from '@/lib/challengeView';
-import { linkSnap } from '@/lib/scenes';
+import { GLOW_BG } from '@/lib/glow';
+import { checkinGlow, firstLinkGlow } from '@/lib/glowScenes';
 import { useAppState } from '@/store/store';
-import { useColors } from '@/theme';
 
 export default function CheckinDone() {
-  const c = useColors();
   const { id } = useLocalSearchParams<{ id: string }>();
   const challenge = useAppState((s) => s.challenges.find((x) => x.id === id));
   if (!challenge) return null;
@@ -36,24 +35,12 @@ export default function CheckinDone() {
         </>
       }>
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 22 }}>
-        <View
-          style={{
-            width: 280,
-            height: 280,
-            borderRadius: 140,
-            backgroundColor: c.halo,
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}>
-          <Motion scene={linkSnap} style={{ width: 280, height: 280 }} />
+        {/* The light needs the dark, so the links meet on a dark disc in both modes. */}
+        <View style={{ width: 280, height: 280, borderRadius: 140, backgroundColor: GLOW_BG, overflow: 'hidden' }}>
+          <Motion scene={v.chain > 1 ? checkinGlow : firstLinkGlow} speed={1} style={{ width: 280, height: 280 }} />
         </View>
         <View style={{ alignItems: 'center' }}>
-          <CountUp
-            to={v.dayNo}
-            format={(n) => `Day ${n}.`}
-            ms={1000}
-            style={{ fontSize: 48, lineHeight: 52, fontWeight: '900' }}
-          />
+          <CountUp to={v.dayNo} format={(n) => `Day ${n}.`} ms={1000} style={{ fontSize: 48, lineHeight: 52, fontWeight: '900' }} />
           <Heading style={{ fontSize: 26, marginTop: 4 }}>Link added.</Heading>
         </View>
         <Muted style={{ textAlign: 'center', fontSize: 16 }}>{sub}</Muted>

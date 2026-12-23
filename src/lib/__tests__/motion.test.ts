@@ -2,6 +2,7 @@ import { describe, expect, it } from '@jest/globals';
 import { encode } from 'jpeg-js';
 
 import { base64ToBytes, countSteps, encodeGif, jpegFrame } from '../gif';
+import { checkinGlow, firstLinkGlow, groupGlow, milestoneGlow, milestoneRows } from '../glowScenes';
 import { rgba, track } from '../lottie';
 import { INTRO, QUICK, sparkIntro, sparkOpen } from '../openingScenes';
 import { chainBuilds, linkSnap, milestoneBurst } from '../scenes';
@@ -78,6 +79,32 @@ describe('lottie scenes', () => {
         expect(new Set(ids).size).toBe(ids.length);
         for (const l of d.layers) if ('parent' in l) expect(ids).toContain(l.parent);
       }
+    }
+  });
+
+  it('builds the glow for any chain, and keeps it small', () => {
+    const scenes = [checkinGlow(), firstLinkGlow()];
+    for (const n of [2, 7, 30, 31, 32, 100, 365]) scenes.push(milestoneGlow(n, 393, 255));
+    for (const n of [1, 2, 9, 30, 400]) scenes.push(groupGlow(n, 309));
+    for (const d of scenes) {
+      const json = JSON.stringify(d);
+      expect(json).not.toMatch(/null|NaN/);
+      // 365 links is the biggest, and plays once a year.
+      expect(json.length).toBeLessThan(d === scenes[8] ? 1_000_000 : 500_000);
+      const ids = d.layers.map((l) => l.ind);
+      expect(new Set(ids).size).toBe(ids.length);
+      for (const l of d.layers) if ('parent' in l) expect(ids).toContain(l.parent);
+    }
+  });
+
+  it('fits every link of a milestone, in full rows where it can', () => {
+    expect(milestoneRows(7, 345, 255)).toMatchObject({ cols: 7, rows: 1 });
+    expect(milestoneRows(30, 345, 255)).toMatchObject({ cols: 10, rows: 3 });
+    expect(milestoneRows(100, 345, 255)).toMatchObject({ cols: 20, rows: 5 });
+    for (const n of [2, 45, 90, 365]) {
+      const r = milestoneRows(n, 345, 255);
+      expect(r.cols * r.rows).toBeGreaterThanOrEqual(n);
+      expect(r.height).toBeLessThanOrEqual(255);
     }
   });
 

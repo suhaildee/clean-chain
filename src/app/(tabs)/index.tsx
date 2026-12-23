@@ -6,9 +6,11 @@ import Animated, { useAnimatedStyle, useSharedValue, withSpring, ZoomIn } from '
 
 import { CardPager } from '@/components/CardPager';
 import { FriendMilestones } from '@/components/Cheers';
+import { groupAllIn, GroupGlow } from '@/components/GroupGlow';
 import { Body, Button, Card, CountUp, Heading, Muted, Num, ProgressBar, Row, Screen, Tag, Title } from '@/components/ui';
 import { groupMilestonesNow } from '@/lib/chain';
 import { ChallengeView, viewChallenge } from '@/lib/challengeView';
+import { GLOW_BG, LIME } from '@/lib/glow';
 import { longLabel } from '@/lib/dates';
 import { inviteMessage } from '@/lib/groups';
 import { startNewChallenge } from '@/lib/navigation';
@@ -99,10 +101,14 @@ export default function Home() {
 
           {main.group && main.group.members.length > 1 && (
             <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/challenge/[id]', params: { id: main.c.id } })}>
-              <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                <Avatars names={main.group.members.map((m) => m.emoji)} />
-                <Body style={{ flex: 1, fontSize: 15 }}>{groupLine(main)}</Body>
-                <Num style={{ color: c.primary, fontSize: 15 }}>{main.group.chain}d group</Num>
+              {/* Everyone's in: the card goes dark and the group's chain lights up. */}
+              <Card style={{ gap: 16, ...(groupAllIn(main) ? { backgroundColor: GLOW_BG } : {}) }}>
+                <Row>
+                  <Avatars names={main.group.members.map((m) => m.emoji)} ring={groupAllIn(main) ? GLOW_BG : c.card} />
+                  <Body style={{ flex: 1, fontSize: 15, ...(groupAllIn(main) ? { color: '#FFFFFF' } : {}) }}>{groupLine(main)}</Body>
+                  <Num style={{ color: groupAllIn(main) ? LIME : c.primary, fontSize: 15 }}>{main.group.chain}d group</Num>
+                </Row>
+                {groupAllIn(main) && <GroupGlow key={main.c.id} v={main} />}
               </Card>
             </Pressable>
           )}
@@ -251,13 +257,14 @@ function withWhom(v: ChallengeView): string {
 
 function groupLine(v: ChallengeView): string {
   const g = v.group!;
+  if (groupAllIn(v)) return 'Everyone’s in today.';
   const done = g.othersDone.map((m) => m.name);
   if (done.length === 0) return v.todayAnswered ? 'You checked in first. Waiting on the rest.' : 'Nobody has checked in yet.';
   const who = done.length === 1 ? done[0] : done.length === 2 ? `${done[0]} and ${done[1]}` : `${done.length} friends`;
   return v.todayAnswered ? `${who} checked in too.` : `${who} checked in. Your turn.`;
 }
 
-function Avatars({ names }: { names: string[] }) {
+function Avatars({ names, ring }: { names: string[]; ring: string }) {
   const c = useColors();
   return (
     <View style={{ flexDirection: 'row' }}>
@@ -270,7 +277,7 @@ function Avatars({ names }: { names: string[] }) {
             borderRadius: 16,
             backgroundColor: c.tint,
             borderWidth: 2,
-            borderColor: c.card,
+            borderColor: ring,
             marginLeft: i === 0 ? 0 : -8,
             alignItems: 'center',
             justifyContent: 'center',
