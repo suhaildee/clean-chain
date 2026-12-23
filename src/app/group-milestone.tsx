@@ -59,7 +59,7 @@ export default function GroupMilestone() {
         </>
       }>
       <View style={{ alignItems: 'center', gap: 10, paddingTop: 40 }}>
-        <Tag>GROUP MILESTONE</Tag>
+        <Tag center>GROUP MILESTONE</Tag>
         <View style={{ flexDirection: 'row', gap: 6, marginVertical: 6 }} accessibilityElementsHidden>
           {current.map((m) => (
             <Text key={m.userId} style={{ fontSize: 30 }}>

@@ -114,7 +114,7 @@ export default function Finished() {
         )
       }>
       <View style={{ alignItems: 'center', gap: 10, paddingTop: 40 }}>
-        <Tag>CHALLENGE DONE</Tag>
+        <Tag center>CHALLENGE DONE</Tag>
         <CountUp to={v.cleanDays} ms={1500} style={{ fontSize: 96, lineHeight: 100, fontWeight: '900' }} />
         <Heading style={{ fontSize: 24, marginTop: -6, textAlign: 'center' }}>
           clean {v.cleanDays === 1 ? 'day' : 'days'}

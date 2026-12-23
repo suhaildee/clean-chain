@@ -169,10 +169,10 @@ export function Card({ children, style, delay = 0 }: { children: ReactNode; styl
   );
 }
 
-export function Tag({ children, tone = 'teal' }: { children: ReactNode; tone?: 'teal' | 'amber' }) {
+export function Tag({ children, tone = 'teal', center = false }: { children: ReactNode; tone?: 'teal' | 'amber'; center?: boolean }) {
   const c = useColors();
   return (
-    <View style={[styles.tag, { backgroundColor: tone === 'amber' ? c.amberBg : c.tint }]}>
+    <View style={[styles.tag, { backgroundColor: tone === 'amber' ? c.amberBg : c.tint }, center && { alignSelf: 'center' }]}>
       <Text style={[styles.tagText, { color: tone === 'amber' ? c.amberText : c.primary }]}>{children}</Text>
     </View>
   );

@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Chain } from '@/components/Chain';
 import { bigMilestoneLine, isBigMilestone } from '@/components/Celebration';
@@ -16,9 +17,16 @@ import { maybeAskForReview } from '@/lib/review';
 import { useAppState } from '@/store/store';
 import { rounded, useColors } from '@/theme';
 
+/** The share card preview, and the height everything around it needs. */
+const CARD_W = 250;
+const CARD_H = 320;
+const TEXT_AND_BUTTONS = 505;
+
 /** The bigger moment at milestones (brief, section 5a). "Share" opens the share picker. */
 export default function Milestone() {
   const c = useColors();
+  const insets = useSafeAreaInsets();
+  const { height } = useWindowDimensions();
   const { id, kind, value } = useLocalSearchParams<{ id: string; kind: string; value: string }>();
   const challenge = useAppState((s) => s.challenges.find((x) => x.id === id));
   const isPro = useAppState((s) => s.settings.isPro);
@@ -46,12 +54,16 @@ export default function Milestone() {
       ? `Money you'd have spent on ${without}.`
       : kind === 'complete'
         ? `No ${without}, all the way through.`
-        : `No ${without}. One link at a time.`;
+        : // A long habit name gets its own line, so no single word is left over.
+          `No ${without}.${without.length > 18 ? '\n' : ' '}One link at a time.`;
 
   // The big ones light the whole chain, on a dark screen in both modes.
   const glows = bigOne || kind === 'complete';
   const words = glows ? { color: '#FFFFFF' } : {};
   const quiet = glows ? { color: 'rgba(255,255,255,0.65)' } : {};
+
+  // The card takes what's left between the words and the buttons; on the smallest phones there's no room for it.
+  const cardScale = Math.min(1, (height - insets.top - insets.bottom - TEXT_AND_BUTTONS) / CARD_H);
 
   return (
     <Screen
@@ -79,9 +91,7 @@ export default function Milestone() {
       }>
       {glows && <StatusBar style="light" />}
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10 }}>
-        <View>
-          <Tag>MILESTONE</Tag>
-        </View>
+        <Tag center>MILESTONE</Tag>
         <CountUp
           to={n}
           format={kind === 'money' ? formatMoney : String}
@@ -89,7 +99,7 @@ export default function Milestone() {
           {...(glows ? { delay: MILESTONE_START, ms: milestoneMs(n), ease: milestoneEase } : {})}
           style={{ fontSize: kind === 'money' ? 72 : 110, lineHeight: kind === 'money' ? 80 : 112, fontWeight: '900', ...words }}
         />
-        <Heading style={{ fontSize: 26, marginTop: -6, ...words }}>{line}</Heading>
+        <Heading style={{ fontSize: 26, marginTop: -6, textAlign: 'center', ...words }}>{line}</Heading>
         <Muted style={{ textAlign: 'center', ...quiet }}>{sub}</Muted>
         {kind === 'complete' && kept && (
           <View style={{ alignItems: 'center', marginTop: 6 }} accessibilityRole="summary">
@@ -107,32 +117,33 @@ export default function Milestone() {
           <View style={{ alignSelf: 'stretch', marginHorizontal: -24, marginTop: 34 }}>
             <MilestoneGlow days={n} />
           </View>
-        ) : (
-          <View
-            style={{
-              width: 250,
-              height: 320,
-              borderRadius: 24,
-              backgroundColor: c.primary,
-              padding: 22,
-              justifyContent: 'space-between',
-              marginTop: 18,
-              transform: [{ rotate: '-3deg' }],
-              shadowColor: c.primary,
-              shadowOpacity: 0.3,
-              shadowRadius: 20,
-              shadowOffset: { width: 0, height: 18 },
-            }}
-            accessibilityLabel="Preview of your share card">
-            <Body style={{ color: c.onPrimary, opacity: 0.85, fontSize: 13, fontWeight: '700', letterSpacing: 0.5 }}>CLEAN CHAIN</Body>
-            <View>
-              <Body style={{ color: c.onPrimary, fontFamily: rounded, fontWeight: '900', fontSize: 46, lineHeight: 50 }}>
-                {kind === 'money' ? big : `${n} days`}
-              </Body>
-              <Body style={{ color: c.onPrimary, opacity: 0.9 }}>{kind === 'money' ? 'kept' : `without ${without}`}</Body>
+        ) : cardScale < 0.45 ? null : (
+          <View style={{ height: CARD_H * cardScale, marginTop: 18, alignItems: 'center', justifyContent: 'center' }}>
+            <View
+              style={{
+                width: CARD_W,
+                height: CARD_H,
+                borderRadius: 24,
+                backgroundColor: c.primary,
+                padding: 22,
+                justifyContent: 'space-between',
+                transform: [{ scale: cardScale }, { rotate: '-3deg' }],
+                shadowColor: c.primary,
+                shadowOpacity: 0.3,
+                shadowRadius: 20,
+                shadowOffset: { width: 0, height: 18 },
+              }}
+              accessibilityLabel="Preview of your share card">
+              <Body style={{ color: c.onPrimary, opacity: 0.85, fontSize: 13, fontWeight: '700', letterSpacing: 0.5 }}>CLEAN CHAIN</Body>
+              <View>
+                <Body style={{ color: c.onPrimary, fontFamily: rounded, fontWeight: '900', fontSize: 46, lineHeight: 50 }}>
+                  {kind === 'money' ? big : `${n} days`}
+                </Body>
+                <Body style={{ color: c.onPrimary, opacity: 0.9 }}>{kind === 'money' ? 'kept' : `without ${without}`}</Body>
+              </View>
+              <Chain links={Math.min(kind === 'money' ? 7 : n, 7)} color={c.linkOnPrimary} scale={0.75} max={7} />
+              <Body style={{ color: c.onPrimary, opacity: 0.85, fontSize: 13 }}>One link a day.</Body>
             </View>
-            <Chain links={Math.min(kind === 'money' ? 8 : n, 8)} color={c.linkOnPrimary} scale={0.75} max={8} />
-            <Body style={{ color: c.onPrimary, opacity: 0.85, fontSize: 13 }}>One link a day.</Body>
           </View>
         )}
       </View>
