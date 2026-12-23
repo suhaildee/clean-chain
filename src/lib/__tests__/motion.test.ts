@@ -2,7 +2,8 @@ import { describe, expect, it } from '@jest/globals';
 import { encode } from 'jpeg-js';
 
 import { base64ToBytes, countSteps, encodeGif, jpegFrame } from '../gif';
-import { rgba } from '../lottie';
+import { rgba, track } from '../lottie';
+import { INTRO, QUICK, sparkIntro, sparkOpen } from '../openingScenes';
 import { chainBuilds, linkSnap, milestoneBurst } from '../scenes';
 import type { Colors } from '@/theme';
 
@@ -57,6 +58,36 @@ describe('lottie scenes', () => {
       }
     });
   }
+
+  it('builds the opening scenes for any screen, and keeps them small', () => {
+    for (const [w, h] of [
+      [375, 667],
+      [440, 956],
+    ]) {
+      for (const [d, ms] of [
+        [sparkOpen(w, h), QUICK.end],
+        [sparkIntro(w, h), INTRO.end],
+      ] as const) {
+        expect([d.w, d.h]).toEqual([w, h]);
+        // Still moving under the fade, so it never freezes first.
+        expect(d.op).toBeGreaterThan((ms + 400) * 0.06);
+        const json = JSON.stringify(d);
+        expect(json).not.toMatch(/null|NaN/);
+        expect(json.length).toBeLessThan(400_000);
+        const ids = d.layers.map((l) => l.ind);
+        expect(new Set(ids).size).toBe(ids.length);
+        for (const l of d.layers) if ('parent' in l) expect(ids).toContain(l.parent);
+      }
+    }
+  });
+
+  it('keeps only the keyframes a motion needs', () => {
+    expect(track(() => 5, 0, 1000, 0.1)).toEqual({ a: 0, k: 5 });
+    const line = track((t) => t / 10, 0, 1000, 0.1);
+    expect(line.a === 1 && line.k).toHaveLength(2);
+    const bend = track((t) => Math.abs(t - 500), 0, 1000, 0.1);
+    expect(bend.a === 1 && bend.k).toHaveLength(3);
+  });
 
   it('reads hex and rgba colours', () => {
     expect(rgba('#FFFFFF')).toEqual([1, 1, 1, 1]);
