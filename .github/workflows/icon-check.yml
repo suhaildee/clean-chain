@@ -1,0 +1,51 @@
+# Temporary: builds this branch for the simulator and checks the icon really changes.
+name: Icon check
+on:
+  push:
+    branches: [claude/project-thread-ymgkwt]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: macos-26
+    timeout-minutes: 45
+    env:
+      EXPO_PUBLIC_TEST_BUILD: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)" && xcodebuild -version
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - name: Make the test copy change its icon at start and report back
+        run: |
+          cat >> src/lib/appIcon.ts <<'J'
+          const say = (m: string) => fetch('http://localhost:8123/' + encodeURIComponent(m)).catch(() => {});
+          setTimeout(async () => {
+            try {
+              await say('supported ' + appIconsSupported + ' before ' + (await currentAppIcon()));
+              await setAppIcon('AppIcon-Lime');
+              await say('after ' + (await currentAppIcon()));
+            } catch (e) { await say('error ' + e); }
+          }, 6000);
+          J
+      - run: npx expo prebuild --platform ios --clean
+      - run: |
+          set -o pipefail
+          xcodebuild -workspace ios/CleanChain.xcworkspace -scheme CleanChain -configuration Release -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build | tail -40
+      - run: |
+          APP=build/Build/Products/Release-iphonesimulator/CleanChain.app
+          plutil -p "$APP/Info.plist" | grep -A25 CFBundleIcons
+          ls "$APP" | grep -i icon || true
+          xcrun simctl list devices available | grep iPhone
+          D=$(xcrun simctl list devices available | grep iPhone | head -1 | grep -oE '[0-9A-F-]{36}')
+          xcrun simctl boot $D && xcrun simctl bootstatus $D
+          python3 -m http.server 8123 > server.log 2>&1 &
+          xcrun simctl install $D "$APP" && xcrun simctl launch $D com.sifr.cleanchain
+          sleep 45
+          xcrun simctl io $D screenshot --type=jpeg alert.jpg
+          grep GET server.log
+          sips -Z 700 -s formatOptions 50 alert.jpg --out a.jpg >/dev/null
+          echo "IMG:$(base64 -i a.jpg | tr -d '\n')"
+          grep -q 'after%20AppIcon-Lime' server.log
