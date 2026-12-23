@@ -1,12 +1,11 @@
-import { DatePicker, Host } from '@expo/ui/swift-ui';
-import { datePickerStyle, tint } from '@expo/ui/swift-ui/modifiers';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ActionSheetIOS, Alert, Pressable, Share, Switch, Text, TextInput, View } from 'react-native';
+import { ActionSheetIOS, Alert, Pressable, Share, Text, TextInput, View } from 'react-native';
 
 import { Chain } from '@/components/Chain';
 import { CheckinCard, OnHoldCard } from '@/components/CheckinCard';
 import { groupAllIn, GroupGlow } from '@/components/GroupGlow';
+import { ReminderTimes } from '@/components/ReminderTimes';
 import { AmountField, parseAmount, PeriodPicker } from '@/components/SpendInput';
 import { Body, Button, Card, Muted, Num, ProgressBar, Row, Screen, Tag } from '@/components/ui';
 import { endDate, MAX_PAUSE_DAYS } from '@/lib/chain';
@@ -27,6 +26,7 @@ import {
 } from '@/lib/groups';
 import { defaultSpendPeriod, habitCosts, habitWithout, type SpendPeriod } from '@/lib/habits';
 import { formatMoney, fromPerDay, perDay } from '@/lib/money';
+import { reminderTimes } from '@/lib/reminderPlan';
 import { useNow } from '@/lib/useNow';
 import { currentPause, deleteChallenge, endChallenge, endPause, isActive, startPause, updateChallenge, useAppState } from '@/store/store';
 import type { Challenge } from '@/store/types';
@@ -44,8 +44,7 @@ export default function ChallengeDetail() {
   if (!challenge) return null;
   const v = viewChallenge(challenge, now, settings);
   const end = endDate(challenge.startDate, challenge.lengthDays);
-  const reminder = new Date();
-  reminder.setHours(challenge.reminder.hour, challenge.reminder.minute, 0, 0);
+  const times = reminderTimes(challenge, settings);
   const recent = v.days.slice(-14);
   // Everyone's in: the group card goes dark in both modes, and its chain lights up.
   const allIn = groupAllIn(v);
@@ -355,21 +354,20 @@ export default function ChallengeDetail() {
       {!challenge.remote && isActive(challenge) && <PauseCard challengeId={challenge.id} isPro={isPro} />}
 
       <Card>
-        <Row style={{ justifyContent: 'space-between' }}>
-          <Body style={{ fontWeight: '600' }}>Daily reminder</Body>
-          <Host matchContents>
-            <DatePicker
-              selection={reminder}
-              displayedComponents={['hourAndMinute']}
-              onDateChange={(d) => {
-                const reminder = { hour: d.getHours(), minute: d.getMinutes() };
-                updateChallenge(challenge.id, { reminder });
-                if (challenge.remote) updateGroupReminder(challenge.id, reminder).catch(() => {});
-              }}
-              modifiers={[datePickerStyle('compact'), tint(c.primary)]}
-            />
-          </Host>
-        </Row>
+        <Body style={{ fontWeight: '600' }}>Reminders</Body>
+        <ReminderTimes
+          times={times}
+          onChange={(reminders) => {
+            const reminder = reminders[0] ?? challenge.reminder;
+            updateChallenge(challenge.id, { reminders, reminder });
+            if (challenge.remote) updateGroupReminder(challenge.id, reminder).catch(() => {});
+          }}
+        />
+        <Muted style={{ fontSize: 13 }}>
+          {settings.remindersOn
+            ? 'Once you answer, the rest of that day stays quiet.'
+            : 'Reminders are off for every challenge. Turn them on in Settings.'}
+        </Muted>
         {isPro ? (
           <TextInput
             defaultValue={challenge.reminderMessage ?? ''}
@@ -411,29 +409,17 @@ export default function ChallengeDetail() {
             <Tag>PRO</Tag>
           </Pressable>
         )}
-        <Row style={{ justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: c.border, paddingTop: 12 }}>
-          <View style={{ flex: 1 }}>
-            <Body style={{ fontWeight: '600' }}>Evening reminder</Body>
-            <Muted style={{ fontSize: 13 }}>Only if today isn&apos;t answered yet. Set its time in Settings.</Muted>
-          </View>
-          <Switch
-            value={challenge.eveningOn !== false}
-            onValueChange={(v) => updateChallenge(challenge.id, { eveningOn: v })}
-            trackColor={{ true: c.primary }}
-            accessibilityLabel="Evening reminder for this challenge"
-          />
-        </Row>
-        {challenge.remote && isOwner && challenge.eveningOn !== false && (
+        {challenge.remote && isOwner && (
           <TextInput
             defaultValue={challenge.remote.eveningMessage ?? ''}
-            placeholder="Evening words for your group (optional)"
+            placeholder="Words for your group's last reminder (optional)"
             placeholderTextColor={c.muted}
             maxLength={80}
             onEndEditing={(e) =>
               setEveningMessage(challenge, e.nativeEvent.text).catch((err) => Alert.alert('That didn’t work', (err as Error).message))
             }
-            accessibilityLabel="Evening reminder message for the whole group"
-            style={{ color: c.text, fontSize: 16, paddingTop: 4 }}
+            accessibilityLabel="Message on the last reminder of the day for the whole group"
+            style={{ color: c.text, fontSize: 16, borderTopWidth: 1, borderTopColor: c.border, paddingTop: 12 }}
           />
         )}
         {challenge.remote && !isOwner && challenge.remote.eveningMessage ? (

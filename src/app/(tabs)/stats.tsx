@@ -29,7 +29,7 @@ export default function Stats() {
       longest: Math.max(0, ...views.map((v) => v.longest)),
       clean: views.reduce((a, v) => a + v.cleanDays, 0),
       money: views.reduce((a, v) => a + v.money, 0),
-      current: Math.max(0, ...views.filter((v) => !v.c.endedAt).map((v) => v.chain)),
+      current: Math.max(0, ...views.filter((v) => isActive(v.c, now)).map((v) => v.chain)),
       count: views.length,
     };
   }, [challenges, now]);

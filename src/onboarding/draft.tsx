@@ -18,6 +18,7 @@ const defaults: ChallengeDraft = {
   dailyCost: null,
   moneyOn: false,
   reminder: { hour: 21, minute: 0 },
+  reminders: [{ hour: 21, minute: 0 }],
 };
 
 const Ctx = createContext<DraftContext | null>(null);
