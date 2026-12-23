@@ -6,6 +6,7 @@ import { ActivityIndicator, Alert, Pressable, Switch, Text, TextInput, View } fr
 
 import { Card, Muted, Screen, Title } from '@/components/ui';
 import { config } from '@/config';
+import { appIconsSupported } from '@/lib/appIcon';
 import { FRIENDS_PER_MONTH, MONTHS_PER_YEAR } from '@/lib/referrals';
 import { exportMyData } from '@/lib/exportData';
 import { deleteAccount, signInAsTester, signOut, updateProfile } from '@/lib/groups';
@@ -163,6 +164,7 @@ export default function Settings() {
             Your chains and history are all here. Extra challenges are on hold, and money kept is paused at your total so far.
           </Muted>
         ) : null}
+        {appIconsSupported && <Item icon="app.badge" label="App icon" onPress={() => router.push('/app-icon')} />}
         <Item
           icon="arrow.clockwise"
           label="Restore purchases"

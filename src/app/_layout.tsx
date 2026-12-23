@@ -95,6 +95,7 @@ export default function RootLayout() {
         <Stack.Screen name="safety" options={{ presentation: 'modal' }} />
         <Stack.Screen name="feedback" options={{ presentation: 'modal' }} />
         <Stack.Screen name="currency" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="app-icon" options={{ presentation: 'modal' }} />
         <Stack.Screen name="account" options={{ presentation: 'modal' }} />
         <Stack.Screen name="join/[code]" options={{ presentation: 'modal' }} />
         <Stack.Screen name="join/index" options={{ presentation: 'modal' }} />
