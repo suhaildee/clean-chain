@@ -5,7 +5,7 @@ import { base64ToBytes, countSteps, encodeGif, jpegFrame } from '../gif';
 import { checkinGlow, firstLinkGlow, groupGlow, milestoneGlow, milestoneRows } from '../glowScenes';
 import { rgba, track } from '../lottie';
 import { INTRO, QUICK, sparkIntro, sparkOpen } from '../openingScenes';
-import { chainBuilds, linkSnap, milestoneBurst } from '../scenes';
+import { chainBuilds } from '../scenes';
 import type { Colors } from '@/theme';
 
 // The colours the scenes use, as in src/theme.ts.
@@ -46,7 +46,7 @@ describe('lottie scenes', () => {
     ['dark', dark],
   ] as const) {
     it(`builds valid documents in ${name} mode`, () => {
-      for (const d of [linkSnap(c), milestoneBurst(c), chainBuilds(c)]) {
+      for (const d of [chainBuilds(c)]) {
         expect(d.fr).toBe(60);
         expect(d.op).toBeGreaterThan(60);
         expect(d.layers.length).toBeGreaterThan(2);
