@@ -412,7 +412,7 @@ export default function ChallengeDetail() {
         {challenge.remote && isOwner && (
           <TextInput
             defaultValue={challenge.remote.eveningMessage ?? ''}
-            placeholder="Words for your group's last reminder (optional)"
+            placeholder="Words for the group (optional)"
             placeholderTextColor={c.muted}
             maxLength={80}
             onEndEditing={(e) =>
