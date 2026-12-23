@@ -111,6 +111,8 @@ push_tokens       user_id, token, updated_at
 
 **Opening animation (Dee, Dec 23 2026).** The splash screen shows the logo unlit on near-black. Every cold start, the two links knock together, spark and light up, and the app fades in, in about a second and a half. The first time, before onboarding, a skippable intro of about five seconds plays instead: the camera dives in on the two dark links, the spark lights a whole chain, and the camera follows the light from link to link ("One link." "Then the next.") and pulls back to the lit logo. It plays once. Reduce Motion shows a short fade instead.
 
+**Glow on earned links (Dee, Dec 23 2026).** The same light marks a link being earned, and nothing else: no glow on buttons, settings, stats or slips. On the daily check-in, today's link knocks onto yesterday's on a dark disc, sparks and lights up. On the big milestones, the light runs through the whole chain. When everyone in a group is in for the day, the group card (Home and the challenge page) turns dark, today's link sparks and the light runs along the group's chain; it plays once a day for each group, then stays lit. Reduce Motion shows the lit chain, still.
+
 1. **Welcome:** "Quit something together. One link a day." and a "Start" button.
 2. **Pick your habit:** the presets in the order above.
 3. **Why are you doing this?** Optional free text, shown back to the user on hard days.
@@ -164,7 +166,7 @@ Never use red for slips. The app shouldn't feel like it's scolding anyone.
 Sharing milestones is a core part of the app, not an extra. It's how people celebrate, how friends hold each other up, and how the app spreads. Every shared card is a quiet invite.
 
 ### Milestones
-- **Personal:** days 3, 7, 14, 21, 30, 50, 100 and 365, plus finishing a challenge. Days 7, 30, 100 and 365 (and finishing) get the full celebration: chain links burst out from the number and settle, with a calm line ("One whole week.", "A whole month.", "A hundred days.", "A full year."). Reduce Motion shows a soft glow instead.
+- **Personal:** days 3, 7, 14, 21, 30, 50, 100 and 365, plus finishing a challenge. Days 7, 30, 100 and 365 (and finishing) get the full celebration: a dark screen where light runs through every link of the chain while the number counts up with it, with a calm line ("One whole week.", "A whole month.", "A hundred days.", "A full year."). Reduce Motion shows the lit chain instead.
 - **Group:** the group chain reaching 7, 14, 30 and 100 days, and the whole group finishing a challenge.
 - **Money kept (Pro):** $50, $100, $250 and $500, only where money saved is on.
 

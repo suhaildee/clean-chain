@@ -392,6 +392,12 @@ export function celebrateGroupMilestones(challengeId: string, items: GroupMilest
   return fresh;
 }
 
+/** The group's chain has lit up for this day on this phone, so it doesn't play again. */
+export function markGroupLit(challengeId: string, date: LocalDate) {
+  if (state.groupLit?.[challengeId] === date) return;
+  set({ ...state, groupLit: { ...state.groupLit, [challengeId]: date } });
+}
+
 /** Remember cheers just sent, until the next sync brings them from the server. */
 export function addSentCheers(challengeId: string, cheers: SentCheer[]) {
   set({

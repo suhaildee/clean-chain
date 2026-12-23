@@ -157,6 +157,8 @@ export interface AppState {
   settings: Settings;
   /** Milestones already celebrated, as "challengeId:kind:value". */
   celebrated: string[];
+  /** The day each group's chain last lit up here because everyone was in, by challenge id. */
+  groupLit?: Record<string, LocalDate>;
   /** Signed-in Supabase user, if any. The session itself is kept by supabase-js. */
   userId: string | null;
 }

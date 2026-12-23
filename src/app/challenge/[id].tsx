@@ -6,10 +6,12 @@ import { ActionSheetIOS, Alert, Pressable, Share, Switch, Text, TextInput, View 
 
 import { Chain } from '@/components/Chain';
 import { CheckinCard, OnHoldCard } from '@/components/CheckinCard';
+import { groupAllIn, GroupGlow } from '@/components/GroupGlow';
 import { AmountField, parseAmount, PeriodPicker } from '@/components/SpendInput';
 import { Body, Button, Card, Muted, Num, ProgressBar, Row, Screen, Tag } from '@/components/ui';
 import { endDate, MAX_PAUSE_DAYS } from '@/lib/chain';
 import { viewChallenge } from '@/lib/challengeView';
+import { GLOW_BG } from '@/lib/glow';
 import { shortLabel } from '@/lib/dates';
 import { config } from '@/config';
 import {
@@ -45,6 +47,9 @@ export default function ChallengeDetail() {
   const reminder = new Date();
   reminder.setHours(challenge.reminder.hour, challenge.reminder.minute, 0, 0);
   const recent = v.days.slice(-14);
+  // Everyone's in: the group card goes dark in both modes, and its chain lights up.
+  const allIn = groupAllIn(v);
+  const onGroup = allIn ? '#FFFFFF' : c.onPrimary;
 
   const isOwner = !!challenge.remote && challenge.remote.ownerId === userId;
   const confirmDelete = () =>
@@ -171,10 +176,10 @@ export default function ChallengeDetail() {
       {v.onHold && <OnHoldCard v={v} />}
 
       {v.group ? (
-        <Card style={{ backgroundColor: c.primary, gap: 10 }}>
+        <Card style={{ backgroundColor: allIn ? GLOW_BG : c.primary, gap: 10 }}>
           <Text
             style={{
-              color: c.onPrimary,
+              color: onGroup,
               opacity: 0.85,
               fontSize: 13,
               fontWeight: '700',
@@ -182,7 +187,7 @@ export default function ChallengeDetail() {
             }}>
             GROUP CHAIN
           </Text>
-          <Text style={{ color: c.onPrimary }}>
+          <Text style={{ color: onGroup }}>
             <Text style={{ fontFamily: rounded, fontSize: 52, fontWeight: '900' }}>{v.group.chain}</Text>
             <Text style={{ fontSize: 18, fontWeight: '600' }}>
               {' '}
@@ -194,7 +199,14 @@ export default function ChallengeDetail() {
                   : 'so far'}
             </Text>
           </Text>
-          <Chain links={v.group.chain} color={c.linkOnPrimary} />
+          {allIn ? (
+            <>
+              <GroupGlow v={v} />
+              <Text style={{ color: onGroup, opacity: 0.85, fontSize: 15 }}>Everyone&apos;s in today.</Text>
+            </>
+          ) : (
+            <Chain links={v.group.chain} color={c.linkOnPrimary} />
+          )}
         </Card>
       ) : (
         <Card style={{ backgroundColor: c.primary, gap: 10 }}>

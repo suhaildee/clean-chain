@@ -185,13 +185,22 @@ export function fill(color: string, opacity?: Prop): Shape {
   return { ty: 'fl', c: still([c[0], c[1], c[2], 1]), o: opacity ?? still(c[3] * 100), r: 1, nm: 'fill' };
 }
 
-export function group(items: Shape[], nm = 'group'): Shape {
+export function group(items: Shape[], nm = 'group', o: { at?: Vec; rotate?: number } = {}): Shape {
   return {
     ty: 'gr',
     nm,
     it: [
       ...items,
-      { ty: 'tr', p: still([0, 0]), a: still([0, 0]), s: still([100, 100]), r: still(0), o: still(100), sk: still(0), sa: still(0) },
+      {
+        ty: 'tr',
+        p: still(o.at ?? [0, 0]),
+        a: still([0, 0]),
+        s: still([100, 100]),
+        r: still(o.rotate ?? 0),
+        o: still(100),
+        sk: still(0),
+        sa: still(0),
+      },
     ],
   };
 }
