@@ -1,5 +1,3 @@
-import { DatePicker, Host } from '@expo/ui/swift-ui';
-import { datePickerStyle, tint } from '@expo/ui/swift-ui/modifiers';
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { SymbolView, type SFSymbol } from 'expo-symbols';
@@ -15,7 +13,7 @@ import { purchasesConfigured, refreshPro, restore } from '@/lib/purchases';
 import { setDisplayName, setPro, updateSettings, useAppState } from '@/store/store';
 import { regionCurrency } from '@/lib/money';
 import { playOpening } from '@/lib/opening';
-import { EVENING } from '@/lib/reminders';
+import { MAX_REMINDERS } from '@/lib/reminderPlan';
 import { useColors } from '@/theme';
 
 export default function Settings() {
@@ -46,10 +44,6 @@ export default function Settings() {
         },
       ],
     );
-
-  const evening = settings.eveningTime ?? EVENING;
-  const eveningDate = new Date();
-  eveningDate.setHours(evening.hour, evening.minute, 0, 0);
 
   return (
     <Screen edges={['top']} tabs>
@@ -99,38 +93,16 @@ export default function Settings() {
       )}
 
       <Section title="Reminders">
-        <Item icon="bell" label="Daily reminder">
+        <Item icon="bell" label="Reminders">
           <Switch
             value={settings.remindersOn}
             onValueChange={(v) => updateSettings({ remindersOn: v })}
             trackColor={{ true: c.primary }}
-            accessibilityLabel="Daily reminder"
+            accessibilityLabel="Reminders"
           />
         </Item>
-        <Item icon="moon" label="Evening reminder">
-          <Switch
-            value={settings.remindersOn && settings.eveningReminder !== false}
-            disabled={!settings.remindersOn}
-            onValueChange={(v) => updateSettings({ eveningReminder: v })}
-            trackColor={{ true: c.primary }}
-            accessibilityLabel="Evening reminder"
-          />
-        </Item>
-        {settings.remindersOn && settings.eveningReminder !== false && (
-          <Item icon="clock" label="Evening reminder time">
-            <Host matchContents>
-              <DatePicker
-                selection={eveningDate}
-                displayedComponents={['hourAndMinute']}
-                onDateChange={(d) => updateSettings({ eveningTime: { hour: d.getHours(), minute: d.getMinutes() } })}
-                modifiers={[datePickerStyle('compact'), tint(c.primary)]}
-              />
-            </Host>
-          </Item>
-        )}
         <Muted style={{ fontSize: 13, paddingHorizontal: 4 }}>
-          Change each challenge&apos;s check-in time from its page. The evening reminder only comes if today isn&apos;t answered yet, and
-          you can turn it off for any challenge or group on its page.
+          Pick the times on each challenge&apos;s page, up to {MAX_REMINDERS} a day. They stop for the day once you answer.
         </Muted>
       </Section>
 

@@ -219,8 +219,7 @@ Dee approved these on Dec 15 2026. Group slips keep working as in section 4.
 - **Undo:** an answer can be undone for 5 minutes. Today's answer can be changed until the noon late check-in cutoff the next day.
 - **Travel:** days follow the phone's current local date and time zone, so travelling never creates a double or a missing day.
 - **Pause (Pro):** pause a challenge for up to 7 days in a row. Paused days don't count and don't break the chain. Not available for group challenges.
-- **Reminders:** the daily reminder is skipped on days you've already checked in.
-- **Evening reminder (Dee, Dec 16 2026):** a second reminder, only if today isn't answered yet. It's personal, not set per group, because members can live in different time zones: each person picks their own time in Settings (default 9:30 PM) and can turn it on or off for each challenge or group on its page. It never comes before that day's normal reminder. Calm copy: "Your 23-day chain is waiting. No rush. You can answer until noon tomorrow." A group's creator can write the group's own evening words (up to 80 characters), used when that group is the only one waiting.
+- **Reminders (Dee, Dec 23 2026):** each challenge has its own list of reminder times: one to start with, up to four a day, or none. Free for everyone. Every reminder stays quiet once that day is answered. The day's last reminder, when there is more than one, uses calm copy: "Your 23-day chain is waiting. No rush. You can answer until noon tomorrow." A group's creator can write the group's own words for it (up to 80 characters), used when that group is the only one waiting. This replaces the separate evening reminder (Dec 16 2026); anyone who had it on keeps it as a second time in the list. Settings has one switch for all reminders.
 
 ### After a challenge
 - **Finish screen:** when a fixed-length challenge ends: "Go again" (same habit and length, starting today), "Extend" (add days) and "New challenge".

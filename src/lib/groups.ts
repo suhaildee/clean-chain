@@ -24,12 +24,14 @@ import {
   onHoldIds,
   setUserId,
   updateSettings,
+  updateChallenge,
 } from '@/store/store';
-import type { Challenge, CheerKind, Member } from '@/store/types';
+import type { Challenge, CheerKind, Member, ReminderTime } from '@/store/types';
 
 import { addDays, deviceTimeZone, diffDays, localDate, LocalDate } from './dates';
 import { holdsAsPauses, type Hold } from './chain';
 import type { HabitId } from './habits';
+import { reminderTimes } from './reminderPlan';
 import { supabase, supabaseConfigured } from './supabase';
 
 export { supabaseConfigured };
@@ -295,6 +297,7 @@ export async function syncGroups(): Promise<void> {
     });
     const myJoin = memberRows.find((m) => m.user_id === me)?.joined_on ?? row.start_date;
     const old = existing.get(row.id);
+    const reminder = reminderById.get(row.id) ?? { hour: 21, minute: 0 };
     return {
       id: row.id,
       habit: row.habit_type as HabitId,
@@ -303,6 +306,7 @@ export async function syncGroups(): Promise<void> {
       reminderMessage: old?.reminderMessage ?? null,
       finishSeen: old?.finishSeen,
       eveningOn: old?.eveningOn,
+      reminders: old ? old.reminders : [reminder],
       // Your own chain counts from the day you joined, to the group's last day.
       startDate: myJoin > row.start_date ? myJoin : row.start_date,
       lengthDays: row.length_days == null ? null : Math.max(1, row.length_days - Math.max(0, diffDays(row.start_date, myJoin))),
@@ -313,7 +317,7 @@ export async function syncGroups(): Promise<void> {
           : row.daily_cost,
       spendPeriod: old?.spendPeriod,
       moneyOn: old?.moneyOn ?? row.daily_cost != null,
-      reminder: reminderById.get(row.id) ?? { hour: 21, minute: 0 },
+      reminder,
       timeZone: deviceTimeZone(),
       checkins: (myCheckins.data ?? [])
         .filter((c) => c.challenge_id === row.id)
@@ -386,6 +390,7 @@ export async function createGroupChallenge(draft: ChallengeDraft): Promise<{ id:
     .insert({ challenge_id: data!.id, user_id: me, joined_on: today, reminder_time: toTime(draft.reminder) });
   fail(m.error);
   await syncGroups();
+  if (draft.reminders) updateChallenge(data!.id, { reminders: draft.reminders });
   return { id: data!.id, inviteCode: data!.invite_code };
 }
 
@@ -463,8 +468,9 @@ export async function updateGroupReminder(challengeId: string, reminder: { hour:
 /** Uploads every solo challenge on the phone into the account, then removes the local copies. */
 export async function moveSoloToAccount(): Promise<number> {
   const solo = localChallenges(getState()).filter((c) => !c.endedAt);
+  const moved: { id: string; reminders: ReminderTime[] }[] = [];
   for (const c of solo) {
-    const { error } = await supabase.rpc('import_solo_challenge', {
+    const { data, error } = await supabase.rpc('import_solo_challenge', {
       p: {
         habit_type: c.habit,
         custom_label: c.customLabel,
@@ -477,9 +483,11 @@ export async function moveSoloToAccount(): Promise<number> {
       },
     });
     fail(error);
+    if (data) moved.push({ id: data, reminders: reminderTimes(c, getState().settings) });
     deleteChallenge(c.id);
   }
   await syncGroups();
+  for (const { id, reminders } of moved) updateChallenge(id, { reminders });
   return solo.length;
 }
 
@@ -635,7 +643,7 @@ export async function extendGroup(c: Challenge, moreDays: number | null): Promis
   await syncGroups();
 }
 
-/** The creator sets the words of the group's evening reminder (null = default). */
+/** The creator sets the words of the group's last reminder of the day (null = default). */
 export async function setEveningMessage(c: Challenge, message: string | null): Promise<void> {
   if (!c.remote) return;
   const { error } = await supabase

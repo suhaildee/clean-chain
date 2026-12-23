@@ -58,7 +58,7 @@ export interface RemoteInfo {
   /** Group milestone rows (user_id null), so cheers can point at them. */
   groupMilestoneIds?: Record<string, string>;
   cheersSent?: SentCheer[];
-  /** The creator's words for this group's evening reminder. */
+  /** The creator's words for the day's last reminder in this group. */
   eveningMessage?: string | null;
   /** Friends you've nudged today (UTC day, one nudge a day each). */
   nudgedToday?: string[];
@@ -83,7 +83,10 @@ export interface Challenge {
   /** The period they entered it in ("$30 a week"); dailyCost is worked out from it. */
   spendPeriod?: SpendPeriod;
   moneyOn: boolean;
+  /** The first reminder time, also kept on the server so it survives a reinstall. */
   reminder: ReminderTime;
+  /** Every reminder time, up to four, empty for none (kept on the phone). Unset before 1.0.20. */
+  reminders?: ReminderTime[];
   /** Pro: the reminder's own text. Kept on the phone only. */
   reminderMessage?: string | null;
   timeZone: string;
@@ -96,7 +99,7 @@ export interface Challenge {
   endedAt: string | null;
   /** The finish screen has been shown for this challenge. */
   finishSeen?: boolean;
-  /** Evening reminder for this challenge. On unless turned off (kept on the phone). */
+  /** Before `reminders`: the separate evening reminder. Only read by reminderTimes(). */
   eveningOn?: boolean;
   remote?: RemoteInfo | null;
 }
@@ -113,9 +116,9 @@ export interface Settings {
   reviewAsked?: boolean;
   /** Random id for this install, sent with feedback when signed out. */
   installId?: string;
-  /** A second, late reminder while today is unanswered. On unless turned off. */
+  /** Before Challenge.reminders: a second, late reminder. Only read by reminderTimes(). */
   eveningReminder?: boolean;
-  /** Your own time for the evening reminder. Default 9:30 PM. */
+  /** Its time. Default 9:30 PM. */
   eveningTime?: { hour: number; minute: number };
   /** Joined through a friend's invite on a new account: sees the 14-day trial. */
   referred?: boolean;
