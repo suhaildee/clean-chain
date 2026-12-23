@@ -1,6 +1,6 @@
 /**
- * Adds the alternate app icons (Pro) to the iOS project: one icon set per
- * entry in app.json, { "AppIcon-Lime": "./path.png" }, and the build setting
+ * Adds alternate app icons (the Pro one) to the iOS project: one icon set per
+ * entry in app.json, { "AppIcon-Paper": "./path.png" }, and the build setting
  * that tells Xcode to include them. The PNGs must be 1024 x 1024 with no transparency.
  */
 const { IOSConfig, withDangerousMod, withXcodeProject } = require('expo/config-plugins');

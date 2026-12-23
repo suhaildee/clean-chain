@@ -1,42 +1,64 @@
 /**
- * App icons (brief, section 6): Graphite for everyone, the rest with Pro.
- * The phone remembers the choice, so it isn't kept in the store. An icon
- * picked with Pro stays after Pro ends, because changing it makes iOS show
- * an alert. iPhone only for now: elsewhere the native module is missing.
+ * The Home Screen icon follows Pro (Dee, Dec 23 2026; brief, section 6):
+ * Paper with Pro, back to Graphite when it ends. The phone remembers which
+ * icon is on, so we compare with it and only change it when it's wrong; iOS
+ * shows its own alert on every change. iPhone only for now: elsewhere the
+ * native module is missing and nothing happens.
  */
 import { requireOptionalNativeModule } from 'expo';
-import type { ImageSourcePropType } from 'react-native';
+import { AppState } from 'react-native';
 
-export interface AppIcon {
-  /** The icon set's name in app.json; null is the app's normal icon. */
-  id: string | null;
-  name: string;
-  image: ImageSourcePropType;
-}
+import { getState, subscribe } from '@/store/store';
 
-export const APP_ICONS: AppIcon[] = [
-  { id: null, name: 'Graphite', image: require('../../assets/images/icon.png') },
-  { id: 'AppIcon-Lime', name: 'Lime', image: require('../../assets/images/app-icons/lime.png') },
-  { id: 'AppIcon-Paper', name: 'Paper', image: require('../../assets/images/app-icons/paper.png') },
-  { id: 'AppIcon-Teal', name: 'Teal', image: require('../../assets/images/app-icons/teal.png') },
-];
+/** The icon set's name in app.json. */
+export const PRO_ICON = 'AppIcon-Paper';
 
 const native = requireOptionalNativeModule<{
   getIcon(): Promise<string | null>;
   setIcon(name: string | null): Promise<void>;
 }>('AppIcon');
 
-export const appIconsSupported = native !== null;
+export const proIconSupported = native !== null;
 
-export async function currentAppIcon(): Promise<string | null> {
-  return (await native?.getIcon()) ?? null;
+let running = false;
+
+/** Puts the right icon on. If iOS refuses, the next call tries again. */
+export async function syncAppIcon(): Promise<void> {
+  // iOS only changes the icon, and shows its alert, while the app is in front.
+  if (!native || running || AppState.currentState !== 'active') return;
+  running = true;
+  try {
+    const wanted = getState().settings.isPro ? PRO_ICON : null;
+    if ((await native.getIcon()) !== wanted) await native.setIcon(wanted);
+  } catch {
+    // Try again the next time the app opens or Pro changes.
+  } finally {
+    running = false;
+  }
 }
 
-export async function setAppIcon(id: string | null): Promise<void> {
-  await native?.setIcon(id);
-}
-
-/** Graphite is free, so anyone can always go back to it. */
-export function needsProForIcon(id: string | null, isPro: boolean): boolean {
-  return id !== null && !isPro;
+/** Keeps the icon in step with Pro: at launch, on coming back, and when Pro changes. */
+export function followProIcon(): () => void {
+  if (!native) return () => {};
+  let t: ReturnType<typeof setTimeout> | undefined;
+  // Waits a moment, so the alert doesn't land on a closing Pro screen or the opening animation.
+  const soon = (ms: number) => {
+    clearTimeout(t);
+    t = setTimeout(syncAppIcon, ms);
+  };
+  soon(4000);
+  let was = getState().settings.isPro;
+  const unsub = subscribe(() => {
+    const { isPro } = getState().settings;
+    if (isPro !== was) soon(1500);
+    was = isPro;
+  });
+  const sub = AppState.addEventListener('change', (state) => {
+    if (state === 'active') soon(1500);
+  });
+  return () => {
+    clearTimeout(t);
+    unsub();
+    sub.remove();
+  };
 }

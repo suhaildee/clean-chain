@@ -20,14 +20,12 @@ jobs:
       - name: Make the test copy change its icon at start and report back
         run: |
           cat >> src/lib/appIcon.ts <<'J'
+          import { setPro } from '@/store/store';
           const say = (m: string) => fetch('http://localhost:8123/' + encodeURIComponent(m)).catch(() => {});
-          setTimeout(async () => {
-            try {
-              await say('supported ' + appIconsSupported + ' before ' + (await currentAppIcon()));
-              await setAppIcon('AppIcon-Lime');
-              await say('after ' + (await currentAppIcon()));
-            } catch (e) { await say('error ' + e); }
-          }, 6000);
+          const look = async (m: string) => say(m + ' ' + (await native?.getIcon().catch((e: unknown) => 'error ' + e)));
+          setTimeout(() => look('start'), 6000);
+          setTimeout(() => setPro(!getState().settings.isPro), 8000);
+          setTimeout(() => look(getState().settings.isPro ? 'pro' : 'ended'), 14000);
           J
       - run: npx expo prebuild --platform ios --clean
       - run: |
@@ -43,9 +41,13 @@ jobs:
           xcrun simctl boot $D && xcrun simctl bootstatus $D
           python3 -m http.server 8123 > server.log 2>&1 &
           xcrun simctl install $D "$APP" && xcrun simctl launch $D com.sifr.cleanchain
-          sleep 45
+          sleep 25
           xcrun simctl io $D screenshot --type=jpeg alert.jpg
+          # A restart clears the alert, then the second launch ends Pro.
+          xcrun simctl shutdown $D && xcrun simctl boot $D && xcrun simctl bootstatus $D
+          xcrun simctl launch $D com.sifr.cleanchain
+          sleep 25
           grep GET server.log
           sips -Z 700 -s formatOptions 50 alert.jpg --out a.jpg >/dev/null
           echo "IMG:$(base64 -i a.jpg | tr -d '\n')"
-          grep -q 'after%20AppIcon-Lime' server.log
+          grep -q 'pro%20AppIcon-Paper' server.log && grep -q 'ended%20null' server.log

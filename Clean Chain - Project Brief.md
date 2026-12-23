@@ -274,7 +274,7 @@ Prices are set below the competition on purpose. For reference: I Am Sober Plus 
 - Money saved, for habits that cost money (alcohol, smoking, vaping, junk food, custom), with the total you and your group kept when a challenge ends
 - Stats (longest chain, total clean days)
 - Custom reminder messages
-- Alternate app icons: Lime, Paper and Teal, picked in Settings (iPhone only for now). Graphite is the free icon.
+- The Paper app icon. It switches on by itself with Pro, with nothing to pick (Dee, Dec 23 2026). Everyone else has Graphite. iPhone only for now.
 
 **Prices (USD; set them in RevenueCat, not in code, and let Apple handle prices in other countries):**
 
@@ -296,7 +296,7 @@ Prices are set below the competition on purpose. For reference: I Am Sober Plus 
 - **Groups over 3 people stay as they are.** Nobody is removed, but nobody new can join until the owner has Pro again (server `join_challenge`, once `enforce_pro_limits` is on).
 - **Streak freezes earned with Pro stay usable.** Only clean days before Pro ended earn them, so no new ones (server `use_freeze` checks the same). A running pause ends that day, and the challenge picks up where it stopped.
 - **Money kept stops counting but still shows.** The total stays at the day Pro ended ("Your total so far"), and counts again on renewing.
-- **A Pro app icon stays on.** Picking a different one needs Pro again, but going back to Graphite is always free. Switching it back ourselves would make iOS show an alert.
+- **The app icon goes back to Graphite**, so Paper always means Pro. iOS shows its own short alert each time the icon changes.
 - **One heads-up, one welcome back.** A note 3 days before Pro ends if it won't renew, and one "welcome back" note 14 days after it ended. The paywall then says "Welcome back" and uses a RevenueCat offering named `winback`, if one is set up. No other nagging.
 - **Grace period.** Turn on Billing Grace Period (7 days) in App Store Connect, so Pro keeps working while Apple retries a failed payment. Settings shows "Update your payment" during it.
 - **Test builds:** turning off the Test Pro switch acts like Pro ending.

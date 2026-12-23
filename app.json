@@ -66,9 +66,7 @@
       [
         "./plugins/withAlternateIcons",
         {
-          "AppIcon-Lime": "./assets/images/app-icons/lime.png",
-          "AppIcon-Paper": "./assets/images/app-icons/paper.png",
-          "AppIcon-Teal": "./assets/images/app-icons/teal.png"
+          "AppIcon-Paper": "./assets/images/icon-pro.png"
         }
       ]
     ],

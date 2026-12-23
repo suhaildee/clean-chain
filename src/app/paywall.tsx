@@ -12,7 +12,7 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { Body, Button, Muted, Row, Screen, Tag, Title } from '@/components/ui';
 import { config } from '@/config';
-import { appIconsSupported } from '@/lib/appIcon';
+import { proIconSupported } from '@/lib/appIcon';
 import { buy as buyPlan, loadPlans, purchasesConfigured, restore, type Plan as StorePlan } from '@/lib/purchases';
 import { useColors } from '@/theme';
 
@@ -28,7 +28,6 @@ const HEADLINES: Record<string, string> = {
   money: 'See the money you keep',
   pause: 'Take a break without losing your chain',
   renew: 'Pick up where you left off',
-  icon: 'Choose your app icon',
   welcome: 'Welcome back',
 };
 
@@ -41,7 +40,7 @@ const FEATURES: { icon: SFSymbol; text: string }[] = [
   { icon: 'banknote', text: 'Money kept, for you and your group' },
   { icon: 'chart.bar', text: 'Stats: longest chain and clean days' },
   { icon: 'bell.badge', text: 'Custom reminder messages' },
-  ...(appIconsSupported ? [{ icon: 'app.badge' as const, text: 'Alternate app icons' }] : []),
+  ...(proIconSupported ? [{ icon: 'app.badge' as const, text: 'The Paper app icon, just for Pro' }] : []),
 ];
 
 type Plan = 'yearly' | 'monthly' | 'lifetime';

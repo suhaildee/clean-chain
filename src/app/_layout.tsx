@@ -5,6 +5,7 @@ import { useEffect } from 'react';
 import { AppState, useColorScheme } from 'react-native';
 
 import { Opening } from '@/components/Opening';
+import { followProIcon } from '@/lib/appIcon';
 import { deviceTimeZone } from '@/lib/dates';
 import { restoreSession, syncGroups, syncHolds, updateProfile } from '@/lib/groups';
 import { syncReferrals } from '@/lib/referrals';
@@ -48,6 +49,7 @@ export default function RootLayout() {
         syncReferrals().catch(() => {});
       });
     followDeviceTimeZone();
+    const stopIcon = followProIcon();
     const sub = AppState.addEventListener('change', (state) => {
       if (state !== 'active') return;
       // Days follow the phone's time zone, on the server too (brief, section 5b).
@@ -70,6 +72,7 @@ export default function RootLayout() {
     return () => {
       unsub();
       clearTimeout(t);
+      stopIcon();
       sub.remove();
       tap.remove();
     };
@@ -95,7 +98,6 @@ export default function RootLayout() {
         <Stack.Screen name="safety" options={{ presentation: 'modal' }} />
         <Stack.Screen name="feedback" options={{ presentation: 'modal' }} />
         <Stack.Screen name="currency" options={{ presentation: 'modal' }} />
-        <Stack.Screen name="app-icon" options={{ presentation: 'modal' }} />
         <Stack.Screen name="account" options={{ presentation: 'modal' }} />
         <Stack.Screen name="join/[code]" options={{ presentation: 'modal' }} />
         <Stack.Screen name="join/index" options={{ presentation: 'modal' }} />
