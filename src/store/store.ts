@@ -369,6 +369,11 @@ export function markOnboarded() {
   if (!state.onboarded) set({ ...state, onboarded: true });
 }
 
+/** The intro before onboarding plays once (components/Opening.tsx). */
+export function markIntroSeen() {
+  if (!state.introSeen) set({ ...state, introSeen: true });
+}
+
 /**
  * Mark group milestones as celebrated on this phone (and record them for the
  * group). Returns the ones that were new here.

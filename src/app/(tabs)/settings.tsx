@@ -14,6 +14,7 @@ import { deleteAccount, signInAsTester, signOut, updateProfile } from '@/lib/gro
 import { purchasesConfigured, refreshPro, restore } from '@/lib/purchases';
 import { setDisplayName, setPro, updateSettings, useAppState } from '@/store/store';
 import { regionCurrency } from '@/lib/money';
+import { playOpening } from '@/lib/opening';
 import { EVENING } from '@/lib/reminders';
 import { useColors } from '@/theme';
 
@@ -247,6 +248,7 @@ export default function Settings() {
           <Muted style={{ fontSize: 13, paddingHorizontal: 4 }}>
             Turns on every Pro feature on this phone. Turning it off acts like Pro ending. Only shown in test builds.
           </Muted>
+          <Item icon="play.circle" label="Play the first-launch intro" onPress={() => playOpening('intro')} />
           <TestAccounts />
         </Section>
       )}

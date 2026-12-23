@@ -150,6 +150,8 @@ export interface Settings {
 export interface AppState {
   version: 1;
   onboarded: boolean;
+  /** The intro before onboarding has played once on this phone. */
+  introSeen?: boolean;
   displayName: string | null;
   challenges: Challenge[];
   settings: Settings;

@@ -4,9 +4,12 @@ import { View } from 'react-native';
 import { Logo } from '@/components/Logo';
 import { Motion } from '@/components/Motion';
 import { Body, Button, Muted, Screen, Title } from '@/components/ui';
+import { useOpening } from '@/lib/opening';
 import { chainBuilds } from '@/lib/scenes';
 
 export default function Welcome() {
+  // The chain builds once the intro has cleared, so it isn't missed underneath.
+  const opening = useOpening();
   return (
     <Screen
       scroll={false}
@@ -22,7 +25,7 @@ export default function Welcome() {
         <Body style={{ fontSize: 18, lineHeight: 26 }}>
           Give up sugar, alcohol or anything you choose, with your partner or friends. Answer one question each evening.
         </Body>
-        <Motion scene={chainBuilds} style={{ width: 330, height: 60, marginLeft: -4 }} />
+        <View style={{ width: 330, height: 60, marginLeft: -4 }}>{!opening && <Motion scene={chainBuilds} style={{ flex: 1 }} />}</View>
       </View>
     </Screen>
   );

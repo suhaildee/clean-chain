@@ -43,6 +43,55 @@ export function anim(keys: Key[]): Prop {
   };
 }
 
+/** Rounded, to keep documents small. */
+const round = (n: number) => Math.round(n * 1000) / 1000;
+
+/**
+ * Turns a function of time (ms) into keyframes: it's read once a frame, then
+ * every key that a straight line already covers to within `tolerance` is dropped.
+ */
+export function track(f: (ms: number) => number | Vec, fromMs: number, toMs: number, tolerance: number): Prop {
+  const first = Math.round(fromMs * 0.06);
+  const last = Math.max(first + 1, Math.round(toMs * 0.06));
+  const values: Vec[] = [];
+  for (let i = first; i <= last; i++) {
+    const v = f(i / 0.06);
+    values.push(Array.isArray(v) ? v : [v]);
+  }
+  const keep = new Set([0, values.length - 1]);
+  const split = (a: number, b: number) => {
+    let worst = tolerance;
+    let at = -1;
+    for (let i = a + 1; i < b; i++) {
+      const p = (i - a) / (b - a);
+      for (let d = 0; d < values[i].length; d++) {
+        const off = Math.abs(values[i][d] - (values[a][d] + (values[b][d] - values[a][d]) * p));
+        if (off > worst) {
+          worst = off;
+          at = i;
+        }
+      }
+    }
+    if (at < 0) return;
+    keep.add(at);
+    split(a, at);
+    split(at, b);
+  };
+  split(0, values.length - 1);
+  const single = values[0].length === 1;
+  const value = (v: Vec) => (single ? round(v[0]) : v.map(round));
+  const at = [...keep].sort((a, b) => a - b);
+  // Nothing moves: one fixed value.
+  if (at.length === 2 && values[0].every((v, d) => Math.abs(v - values[at[1]][d]) <= tolerance)) return still(value(values[at[1]]));
+  return anim(at.map((i) => [first + i, value(values[i]), ease.linear]));
+}
+
+/** The same keyframes with every value passed through `f`, which must be a straight-line function. */
+export function mapTrack(p: Prop, f: (n: number) => number): Prop {
+  if (p.a === 0) return still(typeof p.k === 'number' ? round(f(p.k)) : p.k.map((n) => round(f(n))));
+  return { a: 1, k: (p.k as { s: number[] }[]).map((key) => ({ ...key, s: key.s.map((n) => round(f(n))) })) };
+}
+
 /** "#84CC16", "#FFF" or "rgba(132,204,22,0.3)" to Lottie's 0..1 colour. */
 export function rgba(color: string): Rgba {
   const m = color.match(/rgba?\(([^)]+)\)/);
@@ -63,6 +112,45 @@ type Shape = Record<string, unknown>;
 
 export function rect(w: number, h: number, r: number, at: Vec = [0, 0]): Shape {
   return { ty: 'rc', d: 1, s: still([w, h]), p: still(at), r: still(r), nm: 'rect' };
+}
+
+/** A pill outline whose path starts at its left or right end. `w` and `h` are to the middle of the line. */
+export function pill(w: number, h: number, start: 'left' | 'right'): Shape {
+  const r = h / 2;
+  const a = w / 2 - r;
+  const k = r * 0.5523;
+  const s = start === 'left' ? 1 : -1;
+  const at = (list: Vec[]) => list.map(([x, y]) => [round(x * s), round(y * s)]);
+  const v = at([
+    [-a - r, 0],
+    [-a, -r],
+    [a, -r],
+    [a + r, 0],
+    [a, r],
+    [-a, r],
+  ]);
+  const i = at([
+    [0, k],
+    [-k, 0],
+    [0, 0],
+    [0, -k],
+    [k, 0],
+    [0, 0],
+  ]);
+  const o = at([
+    [0, -k],
+    [0, 0],
+    [k, 0],
+    [0, k],
+    [0, 0],
+    [-k, 0],
+  ]);
+  return { ty: 'sh', d: 1, ks: { a: 0, k: { c: true, v, i, o } }, nm: 'pill' };
+}
+
+/** Draws only part of the path before it in the group, from `start` to `end` percent. */
+export function trim(start: Prop, end: Prop): Shape {
+  return { ty: 'tm', s: start, e: end, o: still(0), m: 1, nm: 'trim' };
 }
 
 export function circle(d: number | Prop, at: Vec = [0, 0]): Shape {
@@ -115,6 +203,12 @@ export interface LayerOpts {
   scale?: Prop;
   rotate?: Prop;
   opacity?: Prop;
+  /** The point that sits at `at`, and that it scales and turns around. */
+  anchor?: Prop;
+  /** Follow the layer with this `ind` (its place, size and turn, not its opacity). */
+  parent?: number;
+  /** A fixed number for this layer, so others can name it as their parent. */
+  ind?: number;
   /** First and last frame the layer shows. */
   from?: number;
   to?: number;
@@ -125,12 +219,14 @@ export function layer(nm: string, shapes: Shape[], o: LayerOpts = {}) {
     ddd: 0,
     ty: 4,
     nm,
+    ...(o.ind === undefined ? {} : { ind: o.ind }),
+    ...(o.parent === undefined ? {} : { parent: o.parent }),
     sr: 1,
     ks: {
       o: o.opacity ?? still(100),
       r: o.rotate ?? still(0),
       p: o.at ?? still([0, 0, 0]),
-      a: still([0, 0, 0]),
+      a: o.anchor ?? still([0, 0, 0]),
       s: o.scale ?? still([100, 100, 100]),
     },
     ao: 0,
@@ -156,7 +252,7 @@ export function doc(nm: string, w: number, h: number, frames: number, layers: La
     nm,
     ddd: 0,
     assets: [],
-    layers: layers.map((l, i) => ({ ...l, ind: i + 1, op: Math.min(l.op, frames) })),
+    layers: layers.map((l, i) => ({ ...l, ind: l.ind ?? i + 1, op: Math.min(l.op, frames) })),
   };
 }
 

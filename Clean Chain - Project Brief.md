@@ -109,6 +109,8 @@ push_tokens       user_id, token, updated_at
 
 ## 5. Screens
 
+**Opening animation (Dee, Dec 23 2026).** The splash screen shows the logo unlit on near-black. Every cold start, the two links knock together, spark and light up, and the app fades in, in about a second and a half. The first time, before onboarding, a skippable intro of about five seconds plays instead: the camera dives in on the two dark links, the spark lights a whole chain, and the camera follows the light from link to link ("One link." "Then the next.") and pulls back to the lit logo. It plays once. Reduce Motion shows a short fade instead.
+
 1. **Welcome:** "Quit something together. One link a day." and a "Start" button.
 2. **Pick your habit:** the presets in the order above.
 3. **Why are you doing this?** Optional free text, shown back to the user on hard days.
