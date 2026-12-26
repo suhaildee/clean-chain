@@ -304,7 +304,8 @@ export async function syncGroups(): Promise<void> {
       customLabel: row.custom_label,
       why: old?.why ?? null, // kept on the phone only
       reminderMessage: old?.reminderMessage ?? null,
-      finishSeen: old?.finishSeen,
+      // More days for the group: it runs again, and finishes again.
+      ...(old?.remote?.lengthDays === row.length_days ? { finishSeen: old.finishSeen, checkBackFrom: old.checkBackFrom } : {}),
       eveningOn: old?.eveningOn,
       reminders: old ? old.reminders : [reminder],
       // Your own chain counts from the day you joined, to the group's last day.

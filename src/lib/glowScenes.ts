@@ -3,6 +3,7 @@
  * - checkinGlow: today's link knocks onto yesterday's, sparks and lights up.
  * - milestoneGlow: light runs along every link of the chain.
  * - groupGlow: everyone is in, so today's group link sparks and the whole chain lights.
+ * - chainRun: a finished chain, on the screens about what comes next.
  * Each ends on a still, lit frame, which is also what Reduce Motion shows.
  */
 import {
@@ -329,5 +330,103 @@ export function groupGlow(links: number, width: number) {
     ...drawn.filter((l) => !isUnlit(l)),
     ...(last > 0 ? [plain] : []),
     ...todayUnlit,
+  ]);
+}
+
+/**
+ * A finished chain on a dark card (Dee, Dec 26 2026):
+ * - finish: light runs from the first link to the last, which sparks.
+ * - next: the same light, then a new link slides on and waits.
+ * - calm: a slow light along the chain, with no sparks.
+ */
+export type ChainRunKind = 'finish' | 'next' | 'calm';
+
+/** The newest links that fit in three rows, plus the place for the one that waits. */
+export function chainRunSize(links: number, width: number, kind: ChainRunKind) {
+  const cols = Math.max(2, Math.floor((width - G.w) / G.step) + 1);
+  const waiting = kind === 'next' ? 1 : 0;
+  const shown = Math.min(links, cols * GROUP_ROWS - waiting);
+  const rows = Math.max(1, Math.ceil((shown + waiting) / cols));
+  return { cols, shown, rows, pad: G.pad, width: width + 2 * G.pad, height: rows * G.row - (G.row - G.h) + 2 * G.pad };
+}
+
+export function chainRun(links: number, width: number, kind: ChainRunKind) {
+  const size = chainRunSize(links, width, kind);
+  const { cols, shown } = size;
+  const calm = kind === 'calm';
+  const start = 400;
+  const ms = shown > 0 ? (calm ? 1100 + 45 * shown : 500 + 40 * shown) : 0;
+  const arrive = start + ms;
+  const end = arrive + 1500;
+  const total = shown + (kind === 'next' ? 1 : 0);
+  // Each row sits in the middle of the card.
+  const at = (i: number) => {
+    const row = Math.floor(i / cols);
+    const inRow = Math.min(cols, total - row * cols);
+    return { x: size.width / 2 + ((i % cols) - (inRow - 1) / 2) * G.step, y: G.pad + G.h / 2 + row * G.row };
+  };
+  const reached = (i: number) => start + (shown > 1 ? i / (shown - 1) : 1) * ms;
+  const bar = (i: number, from: number, color: string) => {
+    const { x, y } = at(i);
+    return layer(`bar${i}`, [group([rect(16, 5, 2.5), fill(color)])], {
+      at: still([x + G.step / 2, y, 0]),
+      from: from * 0.06,
+      opacity: from > 0 ? track((t) => 100 * ramp(t, from, 200), from, end, 1) : still(100),
+    });
+  };
+  const joined = (i: number) => (i + 1) % cols !== 0;
+
+  const drawn: Link[] = Array.from({ length: shown }, (_, i) => {
+    const { x, y } = at(i);
+    const when = reached(i);
+    return {
+      name: `link${i}`,
+      color: LIME,
+      w: G.w,
+      h: G.h,
+      b: G.b,
+      x: () => x,
+      y: () => y,
+      r: () => 0,
+      shown: always,
+      litAt: when,
+      run: (t) => ramp(t, when, calm ? 500 : 260, easeOut),
+      from: 'left',
+      hot: (t) => (calm ? 0.3 : 0.75) * flash(t, when, calm ? 1200 : 700),
+    };
+  });
+  const lit: Layer[] = [];
+  const dark: Layer[] = [];
+  for (let i = 0; i < shown - 1; i++) {
+    if (!joined(i)) continue;
+    lit.push(bar(i, reached(i + 1), LIME));
+    dark.push({ ...bar(i, 0, UNLIT), nm: `bar${i}-unlit` });
+  }
+
+  const waiting: Layer[] = [];
+  if (kind === 'next') {
+    const i = shown;
+    const { x, y } = at(i);
+    const slides = i % cols > 0;
+    const p: Fn = (t) => ramp(t, arrive, 520, easeOut);
+    waiting.push(
+      layer('waiting', [group([pill(G.w - G.b, G.h - G.b, 'left'), stroke('#A1A1AA', G.b)])], {
+        from: arrive * 0.06,
+        at: track((t) => [x + (slides ? 16 * (1 - p(t)) : 0), y - (slides ? 0 : 10 * (1 - p(t))), 0], arrive, end, 0.05),
+        opacity: track((t) => 100 * p(t), arrive, end, 1),
+      }),
+    );
+    if (shown > 0 && joined(shown - 1)) waiting.push(bar(shown - 1, arrive + 320, LIME));
+  }
+
+  const last = at(Math.max(0, shown - 1));
+  return doc('chain-run', size.width, size.height, end * 0.06, [
+    ...(kind === 'finish' && shown > 0
+      ? sparks('spark', arrive, last.x + G.w / 2, last.y, { count: 18, far: 42, size: 1, ms: 900, core: 3.5, seed: 23 })
+      : []),
+    ...waiting,
+    ...lit,
+    ...drawLinks(drawn, end, always, undefined, 0.42),
+    ...dark,
   ]);
 }

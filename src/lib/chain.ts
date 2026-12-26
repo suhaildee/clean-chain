@@ -82,6 +82,12 @@ export function endDate(startDate: LocalDate, lengthDays: number | null): LocalD
   return lengthDays == null ? null : addDays(startDate, lengthDays - 1);
 }
 
+/** Whole days between a challenge's last day and today: 0 when it ended yesterday or is still running. */
+export function daysSinceEnd(startDate: LocalDate, lengthDays: number | null, today: LocalDate): number {
+  const end = endDate(startDate, lengthDays);
+  return end == null ? 0 : Math.max(0, diffDays(end, today) - 1);
+}
+
 /** Which day number today is (1-based). Can be <= 0 before the start. */
 export function dayNumber(startDate: LocalDate, today: LocalDate): number {
   return diffDays(startDate, today) + 1;
