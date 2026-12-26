@@ -65,6 +65,8 @@ export default function RootLayout() {
           .finally(() => router.push({ pathname: '/challenge/[id]', params: { id: url.split('/')[2] } }));
       } else if (url === '/paywall?reason=welcome') {
         router.push({ pathname: '/paywall', params: { reason: 'welcome' } });
+      } else if (typeof url === 'string' && url.startsWith('/check-back?id=')) {
+        router.push({ pathname: '/check-back', params: { id: url.split('=')[1] } });
       }
     });
     return () => {
@@ -90,6 +92,9 @@ export default function RootLayout() {
         <Stack.Screen name="slip" options={{ presentation: 'fullScreenModal' }} />
         <Stack.Screen name="group-milestone" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
         <Stack.Screen name="finished" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
+        <Stack.Screen name="keep-going" options={{ presentation: 'fullScreenModal' }} />
+        <Stack.Screen name="all-good" options={{ presentation: 'fullScreenModal' }} />
+        <Stack.Screen name="check-back" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
         <Stack.Screen name="share" options={{ presentation: 'modal' }} />
         <Stack.Screen name="paywall" options={{ presentation: 'modal' }} />
         <Stack.Screen name="safety" options={{ presentation: 'modal' }} />

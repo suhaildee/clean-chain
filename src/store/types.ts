@@ -99,6 +99,8 @@ export interface Challenge {
   endedAt: string | null;
   /** The finish screen has been shown for this challenge. */
   finishSeen?: boolean;
+  /** Said yes to being asked how it's going after finishing: the day they said it (lib/checkBacks.ts). */
+  checkBackFrom?: LocalDate;
   /** Before `reminders`: the separate evening reminder. Only read by reminderTimes(). */
   eveningOn?: boolean;
   remote?: RemoteInfo | null;

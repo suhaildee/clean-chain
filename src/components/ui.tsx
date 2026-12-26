@@ -285,6 +285,50 @@ export function Option({
   );
 }
 
+/** A big choice with a line under it. `main` is the one to lead with. */
+export function Choice({
+  title,
+  subtitle,
+  icon,
+  main = false,
+  onPress,
+}: {
+  title: string;
+  subtitle: string;
+  icon: SFSymbol;
+  main?: boolean;
+  onPress: () => void;
+}) {
+  const c = useColors();
+  const press = usePressScale();
+  const fg = main ? c.onPrimary : c.text;
+  return (
+    <Animated.View style={press.style}>
+      <Pressable
+        accessibilityRole="button"
+        onPress={onPress}
+        onPressIn={press.onPressIn}
+        onPressOut={press.onPressOut}
+        style={({ pressed }) => [
+          styles.option,
+          {
+            minHeight: 72,
+            borderRadius: radius.button,
+            borderWidth: 1,
+            borderColor: main ? c.primary : c.border,
+            backgroundColor: main ? (pressed ? c.primaryPressed : c.primary) : pressed ? c.tint : c.card,
+          },
+        ]}>
+        <SymbolView name={icon} tintColor={main ? c.linkOnPrimary : c.primary} size={24} style={{ width: 28 }} />
+        <View style={{ flex: 1 }}>
+          <Text style={[styles.optionText, { color: fg }]}>{title}</Text>
+          <Text style={{ color: main ? fg : c.muted, opacity: main ? 0.8 : 1, fontSize: 14, lineHeight: 19, marginTop: 2 }}>{subtitle}</Text>
+        </View>
+      </Pressable>
+    </Animated.View>
+  );
+}
+
 export function ProgressBar({ value }: { value: number }) {
   const c = useColors();
   const pct = Math.max(0, Math.min(1, value));

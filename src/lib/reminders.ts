@@ -6,6 +6,7 @@ import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 
 import { viewChallenge } from '@/lib/challengeView';
+import { planCheckBacks } from '@/lib/checkBacks';
 import { addDays, deviceTimeZone, localDate } from '@/lib/dates';
 import { planReminders } from '@/lib/reminderPlan';
 import { activeChallenges, getState, onHoldIds } from '@/store/store';
@@ -63,6 +64,7 @@ async function reschedule(): Promise<void> {
   // A challenge on hold (Pro ended) can't be checked in, so it gets no reminders.
   const held = onHoldIds(state, now);
   await scheduleProNotes(now);
+  await scheduleCheckBacks(now);
   const plan = planReminders({
     challenges: activeChallenges(state, now).filter((c) => !held.has(c.id)),
     settings: state.settings,
@@ -74,6 +76,17 @@ async function reschedule(): Promise<void> {
   for (const { when, title, body } of plan) {
     await Notifications.scheduleNotificationAsync({
       content: { title, body },
+      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: when, channelId: 'checkin' },
+    });
+  }
+}
+
+/** "How's it going?" after a finished challenge, for people who said yes. */
+async function scheduleCheckBacks(now: Date) {
+  const state = getState();
+  for (const { when, title, body, challengeId } of planCheckBacks(state.challenges, activeChallenges(state, now), now)) {
+    await Notifications.scheduleNotificationAsync({
+      content: { title, body, data: { url: `/check-back?id=${challengeId}` } },
       trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: when, channelId: 'checkin' },
     });
   }

@@ -222,7 +222,12 @@ Dee approved these on Dec 15 2026. Group slips keep working as in section 4.
 - **Reminders (Dee, Dec 23 2026):** each challenge has its own list of reminder times: one to start with, up to four a day, or none. Free for everyone. Every reminder stays quiet once that day is answered. The day's last reminder, when there is more than one, uses calm copy: "Your 23-day chain is waiting. No rush. You can answer until noon tomorrow." A group's creator can write the group's own words for it (up to 80 characters), used when that group is the only one waiting. This replaces the separate evening reminder (Dec 16 2026); anyone who had it on keeps it as a second time in the list. Settings has one switch for all reminders.
 
 ### After a challenge
-- **Finish screen:** when a fixed-length challenge ends: "Go again" (same habit and length, starting today), "Extend" (add days) and "New challenge".
+- **Finish screen (Dee, Dec 26 2026):** when a fixed-length challenge ends, it shows what you did and asks "What's next for you?".
+  - **Keep my chain going** (the main choice): no end date, 30 more days or 7 more days. The chain carries on. Days between the end and coming back don't break a solo chain. In a group, only the person who runs it can do this, for everyone; other members can keep going on their own from day 1.
+  - **I'm good from here:** a proud ending. Only with a clear yes, one message after a week and one after a month asks "How's it going?". It never names the habit, and starting a new chain from it carries no guilt.
+  - **Smaller links:** go again from day 1, a new challenge, and share your recap.
+  - **After launch:** "Check in less often", one check-in a week.
+  - The chain on these screens sits on a dark card and lights up.
 - **History:** past challenges listed in Stats with their length, clean days and longest chain.
 - **Stats insights (Dee, Dec 17 2026):** Stats shows one challenge at a time (chips to switch when there are several).
   - **Calendar heatmap (free):** a month grid, Monday first, of clean, slipped, frozen and missed days, with arrows to earlier months.

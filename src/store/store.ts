@@ -10,6 +10,7 @@ import {
   answerableDates,
   canFreeze,
   CheckinStatus,
+  daysSinceEnd,
   endDate,
   GroupMilestone,
   isPaused,
@@ -336,15 +337,34 @@ export function markFinishSeen(challengeId: string) {
   set({ ...state, challenges: state.challenges.map((x) => (x.id === challengeId ? { ...x, finishSeen: true } : x)) });
 }
 
-/** Solo: keep the same chain going for more days (null = open-ended). */
-export function extendChallenge(challengeId: string, moreDays: number | null) {
+/**
+ * Solo: keep the same chain going for more days, counted from today (null =
+ * open-ended). Days between the end and today were nobody's to answer, so they
+ * count like a pause and don't break the chain.
+ */
+export function extendChallenge(challengeId: string, moreDays: number | null, now = new Date()) {
   set({
     ...state,
-    challenges: state.challenges.map((x) =>
-      x.id === challengeId && !x.remote
-        ? { ...x, lengthDays: moreDays == null || x.lengthDays == null ? null : x.lengthDays + moreDays, finishSeen: false }
-        : x,
-    ),
+    challenges: state.challenges.map((x) => {
+      if (x.id !== challengeId || x.remote) return x;
+      const today = localDate(now, x.timeZone);
+      const gap = daysSinceEnd(x.startDate, x.lengthDays, today);
+      return {
+        ...x,
+        lengthDays: moreDays == null || x.lengthDays == null ? null : x.lengthDays + gap + moreDays,
+        pauses: gap > 0 ? [...(x.pauses ?? []), { from: addDays(today, -gap), to: addDays(today, -1) }] : x.pauses,
+        finishSeen: false,
+        checkBackFrom: undefined,
+      };
+    }),
+  });
+}
+
+/** After finishing: ask how it's going later (from this day), or don't (null). */
+export function setCheckBack(challengeId: string, from: LocalDate | null) {
+  set({
+    ...state,
+    challenges: state.challenges.map((x) => (x.id === challengeId ? { ...x, checkBackFrom: from ?? undefined } : x)),
   });
 }
 
