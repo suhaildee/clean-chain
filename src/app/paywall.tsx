@@ -12,6 +12,7 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { Body, Button, Muted, Row, Screen, Tag, Title } from '@/components/ui';
 import { config } from '@/config';
+import { proIconSupported } from '@/lib/appIcon';
 import { buy as buyPlan, loadPlans, purchasesConfigured, restore, type Plan as StorePlan } from '@/lib/purchases';
 import { useColors } from '@/theme';
 
@@ -39,7 +40,7 @@ const FEATURES: { icon: SFSymbol; text: string }[] = [
   { icon: 'banknote', text: 'Money kept, for you and your group' },
   { icon: 'chart.bar', text: 'Stats: longest chain and clean days' },
   { icon: 'bell.badge', text: 'Custom reminder messages' },
-  { icon: 'app.badge', text: 'Alternate app icons' },
+  ...(proIconSupported ? [{ icon: 'app.badge' as const, text: 'The Paper app icon, just for Pro' }] : []),
 ];
 
 type Plan = 'yearly' | 'monthly' | 'lifetime';

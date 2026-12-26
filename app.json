@@ -62,6 +62,12 @@
           "cameraPermission": false,
           "microphonePermission": false
         }
+      ],
+      [
+        "./plugins/withAlternateIcons",
+        {
+          "AppIcon-Paper": "./assets/images/icon-pro.png"
+        }
       ]
     ],
     "experiments": {
